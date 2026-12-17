@@ -154,7 +154,7 @@ function treePolyFC(){var GH={0:5,1:9,2:14,3:18},GR={0:2.0,1:3.2,2:5.0,3:7.0},N=
 let view3d=false,l3dReady=false,arcCol=false,sunShadow=false,tree3dVis=false,tree3jsAdded=false;
 function ensure3DLayers(){if(l3dReady)return;l3dReady=true;
  map.addSource('b3d',{type:'geojson',data:polyHFC(D.bld,D.bldH)});
- map.addLayer({id:'b3d',type:'fill-extrusion',source:'b3d',minzoom:12,paint:{'fill-extrusion-color':['interpolate',['linear'],['get','h'],0,'#cbc9c2',20,'#adaba4',60,'#8f8d88'],'fill-extrusion-height':['get','h'],'fill-extrusion-base':0,'fill-extrusion-opacity':0.32}},'net');
+ map.addLayer({id:'b3d',type:'fill-extrusion',source:'b3d',minzoom:12,paint:{'fill-extrusion-color':['interpolate',['linear'],['get','h'],0,'#cbc9c2',20,'#adaba4',60,'#8f8d88'],'fill-extrusion-height':['get','h'],'fill-extrusion-base':0,'fill-extrusion-opacity':(typeof BOP!=='undefined'&&BOP?BOP.v:0.45)}},'net');
  map.addSource('a3d',{type:'geojson',data:arcHFC(D.arc,D.arcBH)});
  map.addLayer({id:'a3dTop',type:'fill-extrusion',source:'a3d',minzoom:12,paint:{'fill-extrusion-color':'#c0603a','fill-extrusion-base':3.6,'fill-extrusion-height':['max',['get','bh'],4.2],'fill-extrusion-opacity':0.92}},'net');
  map.addSource('a3dcol',{type:'geojson',data:EMPTYFC});if(!_arcMv){_arcMv=true;map.on('moveend',arcColUpd);}setTimeout(arcColUpd,0);
@@ -274,9 +274,9 @@ function facFC(rings,flows){return {type:'FeatureCollection',features:rings.map(
 function lazyVecF(id,rings,flows,color,op){if(map.getLayer(id))return;map.addSource(id,{type:'geojson',data:facFC(rings,flows)});
  map.addLayer({id:id,type:'fill',source:id,paint:{'fill-color':color,'fill-opacity':op,'fill-outline-color':color}},'net');}
 function lazyImg(id,url,ext,op){if(map.getLayer(id))return;map.addSource(id,{type:'image',url:url,coordinates:imgCoords(ext)});
- map.addLayer({id:id,type:'raster',source:id,paint:{'raster-opacity':op,'raster-resampling':'nearest'},layout:{visibility:'none'}},'net');}
+ map.addLayer({id:id,type:'raster',source:id,paint:{'raster-opacity':op,'raster-resampling':'nearest'},layout:{visibility:'none'}},'net');if(typeof rtOrder==='function')rtOrder();}
 function toggle(cb,id,mk){let on=document.getElementById(cb).checked;if(on&&!map.getLayer(id))mk();if(map.getLayer(id))map.setLayoutProperty(id,'visibility',on?'visible':'none');}
-document.getElementById('lyBld').onchange=function(){toggle('lyBld','vbld',()=>lazyVec('vbld',D.bld,'#8a8a8a',0.45));};
+document.getElementById('lyBld').onchange=function(){toggle('lyBld','vbld',()=>lazyVec('vbld',D.bld,'#8a8a8a',(typeof BOP!=='undefined'&&BOP?BOP.v:0.45)));};
 let scnBoot=true;  // suppress scenario tips during initial default-on
 function scnApply(){redrawNet();if(O>=0&&Dst>=0)route();
  if(scnBoot)return;
@@ -310,11 +310,11 @@ function rtInit(){var c=document.createElement('canvas');c.width=c.height=1;RTNO
   if(!rtHas(L,z,x,y)){createImageBitmap(RTNONE).then(function(b){res({data:b});});return;}
   var none=function(){createImageBitmap(RTNONE).then(function(b){res({data:b});});};fetch(((window.SWRT.base&&window.SWRT.base[L.split('_')[0]])||'rtiles/')+L+'/'+z+'/'+x+'/'+y+'.png').then(function(r){return r.ok?r.arrayBuffer():null;}).then(function(b){if(b)res({data:b});else none();}).catch(none);});});
  Array.prototype.forEach.call(document.querySelectorAll('#panel .sec,#panel label,#panel span'),function(el){Array.prototype.forEach.call(el.childNodes,function(n){if(n.nodeType===3&&/\(10\s?m( res\.)?\)/.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/\(10\s?m/,'(1m');});});}
-function rtSync(){var S=window.SWRT;if(!S||typeof map==='undefined')return;Object.keys(RTID).forEach(function(id){if(!map.getLayer(id))return;var k=rtKey(id),t='t'+id,ok=!!S.layers[k],on=document.getElementById(RTID[id][0]).checked&&!(id==='itree'&&typeof view3d!=='undefined'&&view3d),u=['swrt://'+k+'/{z}/{x}/{y}'];
+function rtOrder(){if(typeof map==='undefined')return;var o=['tish','ish','ticat','icat','titree','itree'],L=map.getLayersOrder?map.getLayersOrder():map.style._order.slice(),cur=L.filter(function(x){return o.indexOf(x)>=0;}),want=o.filter(function(x){return cur.indexOf(x)>=0;});if(cur.length<2)return;var top=L.lastIndexOf(cur[cur.length-1]),first=L.indexOf(cur[0]);if(top-first===cur.length-1&&cur.join()===want.join())return;var bf=L[top+1];want.forEach(function(x){if(bf)map.moveLayer(x,bf);else map.moveLayer(x);});} function rtSync(){var S=window.SWRT;if(!S||typeof map==='undefined')return;Object.keys(RTID).forEach(function(id){if(!map.getLayer(id))return;var k=rtKey(id),t='t'+id,ok=!!S.layers[k],on=document.getElementById(RTID[id][0]).checked&&!(id==='itree'&&typeof view3d!=='undefined'&&view3d),u=['swrt://'+k+'/{z}/{x}/{y}'];
   if(ok&&!map.getSource(t)){map.addSource(t,{type:'raster',tiles:u,tileSize:S.tile,minzoom:S.minzoom,maxzoom:S.maxzoom});map.getSource(t)._rtk=k;
    map.addLayer({id:t,type:'raster',source:t,minzoom:RTZ,paint:{'raster-opacity':RTID[id][1],'raster-resampling':'nearest','raster-fade-duration':0},layout:{visibility:'none'}},id);}
   if(map.getSource(t)&&ok&&map.getSource(t)._rtk!==k){map.getSource(t).setTiles(u);map.getSource(t)._rtk=k;}
-  if(map.getLayer(t))map.setLayoutProperty(t,'visibility',on&&ok?'visible':'none');map.setLayerZoomRange(id,0,ok?RTZ:24);});}
+  if(map.getLayer(t))map.setLayoutProperty(t,'visibility',on&&ok?'visible':'none');map.setLayerZoomRange(id,0,ok?RTZ:24);});rtOrder();}
 // 1217 tree canopy height: legend while the tree layer is on; with the 1 m tiles (SWRT.treeH = palette, index x step = height) the
 // height under the mouse is read back from the colour of the tile pixel
 var RTT=/[\u4e00-\u9fff]/.test(document.getElementById('lyTree').parentNode.textContent)?{h:'\u6811\u51a0\u9ad8\u5ea6',at:'\u9f20\u6807\u5904:{h} m',none:'\u9f20\u6807\u5904:\u65e0\u6811\u51a0',zoom:'\u653e\u5927\u5730\u56fe\u540e\u53ef\u8bfb\u53d6\u9f20\u6807\u5904\u9ad8\u5ea6'}:{h:'Canopy height',at:'At the pointer: {h} m',none:'At the pointer: no canopy',zoom:'Zoom in to read the height at the pointer'},RTTH={c:{},q:[],m:null};
@@ -353,7 +353,7 @@ document.getElementById('v3d').onclick=function(){view3d=true;pick(this,['v2d','
 document.getElementById('v2d').onclick=function(){view3d=false;pick(this,['v2d','v3d']);toggle3D();};
 // 1217 (a) Buildings / Arcades / Covered linkways boxes switch the 2D polygons in 2D flat and the 3D bodies in 3D aerial; each view keeps its
 // own ticks (3D starts with all three on). (b) right-button drag turns and tilts the map freely; from 2D flat it switches to 3D aerial by itself.
-var FVK=['lyBld','lyArc','lyLkw'],FV3={lyBld:['b3d'],lyArc:['a3dTop','a3dCol'],lyLkw:['l3d']},FV2={lyBld:'vbld',lyArc:'varc',lyLkw:'vlkw'},FVS={in3:false,d2:{},d3:{lyBld:true,lyArc:true,lyLkw:true},noEase:false,pend:false};
+var BOP={v:0.45};function bldOpApply(){var s=document.getElementById('bldOp'),t=document.getElementById('bldOpV');if(!s)return;var v=Math.round(BOP.v*100);s.value=v;if(t)t.textContent=v+'%';if(typeof map==='undefined')return;if(map.getLayer('vbld'))map.setPaintProperty('vbld','fill-opacity',BOP.v);if(map.getLayer('b3d'))map.setPaintProperty('b3d','fill-extrusion-opacity',BOP.v);}(function(){var s=document.getElementById('bldOp');if(!s)return;s.oninput=function(){BOP.v=Math.max(0,Math.min(1,this.value/100));bldOpApply();};})(); var FVK=['lyBld','lyArc','lyLkw'],FV3={lyBld:['b3d'],lyArc:['a3dTop','a3dCol'],lyLkw:['l3d']},FV2={lyBld:'vbld',lyArc:'varc',lyLkw:'vlkw'},FVS={in3:false,d2:{},d3:{lyBld:true,lyArc:true,lyLkw:true},noEase:false,pend:false};
 function fvSync(){FVK.forEach(function(k){var on=document.getElementById(k).checked,l2=FV2[k];
   if(view3d){FV3[k].forEach(function(id){if(map.getLayer(id))map.setLayoutProperty(id,'visibility',(on&&(id!=='a3dCol'||arcCol))?'visible':'none');});if(map.getLayer(l2))map.setLayoutProperty(l2,'visibility','none');}
   else if(map.getLayer(l2))map.setLayoutProperty(l2,'visibility',on?'visible':'none');});}
