@@ -214,7 +214,7 @@ function imgCoords(ext){let a=ll(ext[0],ext[3]),b=ll(ext[2],ext[3]),c=ll(ext[2],
 const TSRC={onemap:['https://www.onemap.gov.sg/maps/tiles/Grey/{z}/{x}/{y}.png'],osm:'https://tiles.openfreemap.org/styles/positron',gray:['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'],grayref:['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}'],gsat:['https://mt0.google.com/vt/lyrs=s&x={x}&y={y}&z={z}','https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}','https://mt2.google.com/vt/lyrs=s&x={x}&y={y}&z={z}','https://mt3.google.com/vt/lyrs=s&x={x}&y={y}&z={z}']};
 let baseMap='gray';
 const ctr=ll((D.xmin+D.xmax)/2,(D.ymin+D.ymax)/2);
-const map=new maplibregl.Map({container:'map',style:{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',sprite:'https://tiles.openfreemap.org/sprites/ofm_f384/ofm',sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#e9edf0'}}]},center:ctr,zoom:11,attributionControl:false,dragRotate:false,pitchWithRotate:false,maxPitch:70});
+const map=new maplibregl.Map({container:'map',style:{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',sprite:'https://tiles.openfreemap.org/sprites/ofm_f384/ofm',sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#e9edf0'}}]},center:ctr,zoom:11,attributionControl:false,dragRotate:true,pitchWithRotate:true,maxPitch:70});
 map.addControl(new maplibregl.AttributionControl({customAttribution:'© OpenStreetMap / OpenFreeMap © OpenMapTiles / Esri, HERE, Garmin / OneMap / Google · ShadeWalk.sg'}));
 map.addControl(new maplibregl.ScaleControl({maxWidth:130,unit:'metric'}),'bottom-right');
 map.addControl(new maplibregl.NavigationControl({showZoom:false,showCompass:true,visualizePitch:true}),'bottom-right');
@@ -290,9 +290,9 @@ map.on('load',function(){['lyArc','lyLkw'].forEach(function(id){var el2=document
  map.on('mouseleave',L,()=>{tip(0);map.getCanvas().style.cursor='';});});
 // all rasters inlined as image sources (self-contained, no server): tree 10m PNG + shadow/category 40m hourly frames
 document.getElementById('lyTree').onchange=function(){toggle('lyTree','itree',()=>lazyImg('itree',D.treeImg,D.extT,0.92));};
-document.getElementById('lyShad').onchange=function(){toggle('lyShad','ish',()=>lazyImg('ish',D.shadH[hidx()],D.extS,0.7));};
-document.getElementById('lyCat').onchange=function(){toggle('lyCat','icat',()=>lazyImg('icat',D.catH[hidx()],D.extC,0.72));catLegUpd();};
-const CATPAL={1:'#787884',2:'#2e8b3d',3:'#5f9652',4:'#78aad2',5:'#6e8ca5',6:'#50a08c',7:'#5f7d73',8:'#d4322c',9:'#e1733c',10:'#965fa5',11:'#b95578',12:'#46464e'};
+document.getElementById('lyShad').onchange=function(){toggle('lyShad','ish',()=>lazyImg('ish',D.shadH[hidx()],D.extS,1));};
+document.getElementById('lyCat').onchange=function(){toggle('lyCat','icat',()=>lazyImg('icat',D.catH[hidx()],D.extC,1));catLegUpd();};
+const CATPAL={1:'#5c6bc0',2:'#2e8b3d',3:'#5f9652',4:'#78aad2',5:'#6e8ca5',6:'#50a08c',7:'#5f7d73',8:'#d4322c',9:'#e1733c',10:'#965fa5',11:'#b95578',12:'#46464e'};
 const CATNM2=['','Building','Tree','Bldg+tree','Linkway','Bldg+linkway','Tree+linkway','Bldg+tree+link','Arcade','Tree+arcade','Linkway+arcade','Tree+link+arc','Building base'];
 function catLegUpd(){var cl=document.getElementById('catleg');if(!document.getElementById('lyCat')||!document.getElementById('lyCat').checked){if(cl)cl.style.display='none';return;}
  var h='<b style="font-weight:600">'+D.hours[hidx()]+':00 shade-source class</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px;margin-top:3px">';
@@ -302,7 +302,7 @@ function hidx(){return +document.getElementById('hr').value;}
 document.getElementById('hr').oninput=function(){let h=hidx();document.getElementById('hrLbl').textContent=D.hours[h]+':00';if(map.getSource('ish'))map.getSource('ish').updateImage({url:D.shadH[h]});if(map.getSource('icat'))map.getSource('icat').updateImage({url:D.catH[h]});updateSunLight();catLegUpd();HRI=h;if(colorMode==='shade'||colorMode==='rho')redrawNet();if(O>=0&&Dst>=0)route();if(typeof topoOpen==='function'&&topoOpen())topoBuild(true);};  // 0917: network shade, routing and route cards follow the slider hour
 // 1217 1 m raster tiles (rtiles/ next to the page, make_raster_tiles_1m.py): tree / shade / class layers use them from map zoom 13 on;
 // without the folder, as file://, and below zoom 13, the inlined 10 m images are shown as before
-var RTZ=13,RTID={itree:['lyTree',0.92],ish:['lyShad',0.7],icat:['lyCat',0.72]},RTNONE=null;
+var RTZ=13,RTID={itree:['lyTree',0.86],ish:['lyShad',1],icat:['lyCat',1]},RTNONE=null;
 function rtKey(id){var hh=('0'+D.hours[hidx()]).slice(-2);return id==='itree'?'tree':(id==='ish'?'shad_':'cat_')+hh;}
 function rtHas(L,z,x,y){var S=window.SWRT,r=S&&S.layers[L]&&S.layers[L][z]&&S.layers[L][z][x];if(!r)return false;for(var i=0;i<r.length;i+=2)if(y>=r[i]&&y<=r[i+1])return true;return false;}
 function rtInit(){var c=document.createElement('canvas');c.width=c.height=1;RTNONE=c;
@@ -310,12 +310,30 @@ function rtInit(){var c=document.createElement('canvas');c.width=c.height=1;RTNO
   if(!rtHas(L,z,x,y)){createImageBitmap(RTNONE).then(function(b){res({data:b});});return;}
   var none=function(){createImageBitmap(RTNONE).then(function(b){res({data:b});});};fetch(((window.SWRT.base&&window.SWRT.base[L.split('_')[0]])||'rtiles/')+L+'/'+z+'/'+x+'/'+y+'.png').then(function(r){return r.ok?r.arrayBuffer():null;}).then(function(b){if(b)res({data:b});else none();}).catch(none);});});
  Array.prototype.forEach.call(document.querySelectorAll('#panel .sec,#panel label,#panel span'),function(el){Array.prototype.forEach.call(el.childNodes,function(n){if(n.nodeType===3&&/\(10\s?m( res\.)?\)/.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/\(10\s?m/,'(1m');});});}
-function rtSync(){var S=window.SWRT;if(!S||typeof map==='undefined')return;Object.keys(RTID).forEach(function(id){if(!map.getLayer(id))return;var k=rtKey(id),t='t'+id,ok=!!S.layers[k],on=document.getElementById(RTID[id][0]).checked,u=['swrt://'+k+'/{z}/{x}/{y}'];
+function rtSync(){var S=window.SWRT;if(!S||typeof map==='undefined')return;Object.keys(RTID).forEach(function(id){if(!map.getLayer(id))return;var k=rtKey(id),t='t'+id,ok=!!S.layers[k],on=document.getElementById(RTID[id][0]).checked&&!(id==='itree'&&typeof view3d!=='undefined'&&view3d),u=['swrt://'+k+'/{z}/{x}/{y}'];
   if(ok&&!map.getSource(t)){map.addSource(t,{type:'raster',tiles:u,tileSize:S.tile,minzoom:S.minzoom,maxzoom:S.maxzoom});map.getSource(t)._rtk=k;
    map.addLayer({id:t,type:'raster',source:t,minzoom:RTZ,paint:{'raster-opacity':RTID[id][1],'raster-resampling':'nearest','raster-fade-duration':0},layout:{visibility:'none'}},id);}
   if(map.getSource(t)&&ok&&map.getSource(t)._rtk!==k){map.getSource(t).setTiles(u);map.getSource(t)._rtk=k;}
   if(map.getLayer(t))map.setLayoutProperty(t,'visibility',on&&ok?'visible':'none');map.setLayerZoomRange(id,0,ok?RTZ:24);});}
-(function(){['lyTree','lyShad','lyCat'].forEach(function(c){var el=document.getElementById(c),f=el&&el.onchange;if(f)el.onchange=function(){f.call(this);rtSync();};});
+// 1217 tree canopy height: legend while the tree layer is on; with the 1 m tiles (SWRT.treeH = palette, index x step = height) the
+// height under the mouse is read back from the colour of the tile pixel
+var RTT=/[\u4e00-\u9fff]/.test(document.getElementById('lyTree').parentNode.textContent)?{h:'\u6811\u51a0\u9ad8\u5ea6',at:'\u9f20\u6807\u5904:{h} m',none:'\u9f20\u6807\u5904:\u65e0\u6811\u51a0',zoom:'\u653e\u5927\u5730\u56fe\u540e\u53ef\u8bfb\u53d6\u9f20\u6807\u5904\u9ad8\u5ea6'}:{h:'Canopy height',at:'At the pointer: {h} m',none:'At the pointer: no canopy',zoom:'Zoom in to read the height at the pointer'},RTTH={c:{},q:[],m:null};
+function rtTreeLeg(){var cb=document.getElementById('lyTree'),el=document.getElementById('treeleg'),w=document.getElementById('legwrap');if(!cb||!w)return;
+ if(!el){el=document.createElement('div');el.id='treeleg';el.style.cssText='display:none;background:rgba(255,255,255,.94);border:1px solid #e2e0d7;border-radius:8px;padding:7px 9px;font-size:11px;line-height:1.5';w.appendChild(el);
+  var st=[[0,'#b5e08a'],[8,'#86cc68'],[16,'#4fae4c'],[24,'#2a8a3c'],[32,'#13622b'],[40,'#063d19']];
+  el.innerHTML='<b>'+RTT.h+'</b><div style="height:9px;width:170px;border-radius:2px;margin:3px 0 1px;background:linear-gradient(90deg,'+st.map(function(s){return s[1]+' '+(s[0]/40*100)+'%';}).join(',')+')"></div><div style="display:flex;justify-content:space-between;width:170px;color:#666;font-size:10px"><span>0</span><span>10</span><span>20</span><span>30</span><span>40 m</span></div><div id="treeHv" style="color:#333;min-height:15px"></div>';}
+ el.style.display=cb.checked?'block':'none';}
+function rtTreeAt(e){var S=window.SWRT,out=document.getElementById('treeHv');if(!out)return;if(!S||!S.treeH||!map.getLayer('titree')){out.textContent='';return;}if(map.getZoom()<RTZ){out.textContent=RTT.zoom;return;}
+ var z=Math.max(S.minzoom,Math.min(S.maxzoom,Math.floor(map.getZoom()))),n=Math.pow(2,z),fx=(e.lngLat.lng+180)/360*n,la=e.lngLat.lat*Math.PI/180,fy=(1-Math.log(Math.tan(la)+1/Math.cos(la))/Math.PI)/2*n,x=Math.floor(fx),y=Math.floor(fy);
+ if(!rtHas('tree',z,x,y)){out.textContent=RTT.none;return;}var k=z+'/'+x+'/'+y,T=RTTH.c[k];
+ if(T===undefined){RTTH.c[k]=null;RTTH.q.push(k);if(RTTH.q.length>60)delete RTTH.c[RTTH.q.shift()];
+  fetch(((S.base&&S.base.tree)||'rtiles/')+'tree/'+k+'.png').then(function(r){return r.blob();}).then(function(b){return createImageBitmap(b,{premultiplyAlpha:'none'});}).then(function(bm){var c=document.createElement('canvas');c.width=c.height=S.tile;var g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);RTTH.c[k]=g.getImageData(0,0,S.tile,S.tile).data;RTTH.last&&rtTreeAt(RTTH.last);}).catch(function(){});return;}
+ if(!T)return;var i=(Math.min(S.tile-1,Math.floor((fy-y)*S.tile))*S.tile+Math.min(S.tile-1,Math.floor((fx-x)*S.tile)))*4;if(T[i+3]<128){out.textContent=RTT.none;return;}
+ if(!RTTH.m){RTTH.m={};S.treeH.pal.forEach(function(c,j){if(j)RTTH.m[c[0]+','+c[1]+','+c[2]]=j;});}
+ var j=RTTH.m[T[i]+','+T[i+1]+','+T[i+2]];if(j===undefined){var bd=1e9;S.treeH.pal.forEach(function(c,q){if(!q)return;var d=Math.abs(c[0]-T[i])+Math.abs(c[1]-T[i+1])+Math.abs(c[2]-T[i+2]);if(d<bd){bd=d;j=q;}});}
+ out.textContent=RTT.at.replace('{h}',(j*S.treeH.step).toFixed(1));}
+(function(){['lyTree','lyShad','lyCat'].forEach(function(c){var el=document.getElementById(c),f=el&&el.onchange;if(f)el.onchange=function(){f.call(this);rtSync();rtTreeLeg();};});
+ map.on('mousemove',function(e){var c=document.getElementById('lyTree');if(c&&c.checked){RTTH.last=e;rtTreeAt(e);}});
  var hr=document.getElementById('hr'),hf=hr&&hr.oninput;if(hf)hr.oninput=function(){hf.call(this);rtSync();};
  if(!/^https?:$/.test(location.protocol))return;   // file://: local tile images cannot be drawn by WebGL, the 10 m images stay
  var s=document.createElement('script');s.src='rtiles/index.js';s.onload=function(){if(window.SWRT&&window.SWRT.layers){rtInit();rtSync();}};s.onerror=function(){};document.head.appendChild(s);})();
@@ -333,6 +351,21 @@ map.on('mouseleave','odSta',()=>tip(0));
 function pick(g,ids){ids.forEach(i=>document.getElementById(i).classList.remove('on'));g.classList.add('on');}
 document.getElementById('v3d').onclick=function(){view3d=true;pick(this,['v2d','v3d']);toggle3D();};
 document.getElementById('v2d').onclick=function(){view3d=false;pick(this,['v2d','v3d']);toggle3D();};
+// 1217 (a) Buildings / Arcades / Covered linkways boxes switch the 2D polygons in 2D flat and the 3D bodies in 3D aerial; each view keeps its
+// own ticks (3D starts with all three on). (b) right-button drag turns and tilts the map freely; from 2D flat it switches to 3D aerial by itself.
+var FVK=['lyBld','lyArc','lyLkw'],FV3={lyBld:['b3d'],lyArc:['a3dTop','a3dCol'],lyLkw:['l3d']},FV2={lyBld:'vbld',lyArc:'varc',lyLkw:'vlkw'},FVS={in3:false,d2:{},d3:{lyBld:true,lyArc:true,lyLkw:true},noEase:false,pend:false};
+function fvSync(){FVK.forEach(function(k){var on=document.getElementById(k).checked,l2=FV2[k];
+  if(view3d){FV3[k].forEach(function(id){if(map.getLayer(id))map.setLayoutProperty(id,'visibility',(on&&(id!=='a3dCol'||arcCol))?'visible':'none');});if(map.getLayer(l2))map.setLayoutProperty(l2,'visibility','none');}
+  else if(map.getLayer(l2))map.setLayoutProperty(l2,'visibility',on?'visible':'none');});}
+(function(){var t0=toggle3D;
+ toggle3D=function(){var to3=!!view3d;FVS.pend=false;if(to3!==FVS.in3){var cur={};FVK.forEach(function(k){cur[k]=document.getElementById(k).checked;});if(to3)FVS.d2=cur;else FVS.d3=cur;var nx=to3?FVS.d3:FVS.d2;FVK.forEach(function(k){document.getElementById(k).checked=!!nx[k];});FVS.in3=to3;}
+  var ez=map.easeTo;if(FVS.noEase){FVS.noEase=false;map.easeTo=function(){return map;};}
+  try{t0.apply(this,arguments);}finally{map.easeTo=ez;}
+  map.dragRotate.enable();fvSync();if(typeof rtSync==='function')rtSync();};
+ FVK.forEach(function(k){var el=document.getElementById(k),f=el&&el.onchange;if(f)el.onchange=function(){f.call(this);fvSync();};});
+ var ac=document.getElementById('aCol'),af=ac&&ac.onclick;if(af)ac.onclick=function(){af.call(this);fvSync();};
+ var auto=function(e){if(view3d||FVS.pend||!e||!e.originalEvent)return;FVS.pend=true;FVS.noEase=true;document.getElementById('v3d').onclick();};
+ map.on('rotatestart',auto);map.on('pitchstart',auto);})();
 document.getElementById('aCol').onclick=function(){arcCol=!arcCol;this.classList.toggle('on',arcCol);if(view3d){ensure3DLayers();map.setLayoutProperty('a3dCol','visibility',arcCol?'visible':'none');arcColUpd();}if(typeof POV!=='undefined'&&POV.C&&POV.C.path&&document.getElementById('pov').style.display!=='none')povBuild();tip(arcCol?'Arcade columns: ON (columns under arcades in both aerial and pedestrian views)':'Arcade columns: OFF (suspended body, open below)');};
 // sun shadow: hourly SOLWEIG shade raster on ground + directional light on extrusions, follows hr slider
 function sunAltAz(hour){var DOY=60,lat=1.35*Math.PI/180,lon=103.8,tz=8,hh=hour-0.5;  // NOAA solar position; SOLWEIG date 2026-03-01(DOY 60), Singapore 1.35N/103.8E UTC+8; hh=hour-0.5 = SOLWEIG half-step (band15=14:00 -> sun at 13:30)
