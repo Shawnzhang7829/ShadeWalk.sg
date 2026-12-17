@@ -300,6 +300,25 @@ function catLegUpd(){var cl=document.getElementById('catleg');if(!document.getEl
  cl.innerHTML=h+'</div><div style="font-size:9px;color:#888;margin-top:2px">Sunlit pixels transparent; combos = shaded by several sources</div>';cl.style.display='block';}
 function hidx(){return +document.getElementById('hr').value;}
 document.getElementById('hr').oninput=function(){let h=hidx();document.getElementById('hrLbl').textContent=D.hours[h]+':00';if(map.getSource('ish'))map.getSource('ish').updateImage({url:D.shadH[h]});if(map.getSource('icat'))map.getSource('icat').updateImage({url:D.catH[h]});updateSunLight();catLegUpd();HRI=h;if(colorMode==='shade'||colorMode==='rho')redrawNet();if(O>=0&&Dst>=0)route();if(typeof topoOpen==='function'&&topoOpen())topoBuild(true);};  // 0917: network shade, routing and route cards follow the slider hour
+// 1217 1 m raster tiles (rtiles/ next to the page, make_raster_tiles_1m.py): tree / shade / class layers use them from map zoom 13 on;
+// without the folder, as file://, and below zoom 13, the inlined 10 m images are shown as before
+var RTZ=13,RTID={itree:['lyTree',0.92],ish:['lyShad',0.7],icat:['lyCat',0.72]},RTNONE=null;
+function rtKey(id){var hh=('0'+D.hours[hidx()]).slice(-2);return id==='itree'?'tree':(id==='ish'?'shad_':'cat_')+hh;}
+function rtHas(L,z,x,y){var S=window.SWRT,r=S&&S.layers[L]&&S.layers[L][z]&&S.layers[L][z][x];if(!r)return false;for(var i=0;i<r.length;i+=2)if(y>=r[i]&&y<=r[i+1])return true;return false;}
+function rtInit(){var c=document.createElement('canvas');c.width=c.height=1;RTNONE=c;
+ maplibregl.addProtocol('swrt',function(params){return new Promise(function(res){var p=params.url.slice(7).split('/'),L=p[0],z=+p[1],x=+p[2],y=+p[3];
+  if(!rtHas(L,z,x,y)){createImageBitmap(RTNONE).then(function(b){res({data:b});});return;}
+  var none=function(){createImageBitmap(RTNONE).then(function(b){res({data:b});});};fetch('rtiles/'+L+'/'+z+'/'+x+'/'+y+'.png').then(function(r){return r.ok?r.arrayBuffer():null;}).then(function(b){if(b)res({data:b});else none();}).catch(none);});});
+ Array.prototype.forEach.call(document.querySelectorAll('#panel .sec,#panel label,#panel span'),function(el){Array.prototype.forEach.call(el.childNodes,function(n){if(n.nodeType===3&&/\(10\s?m( res\.)?\)/.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/\(10\s?m/,'(1m');});});}
+function rtSync(){var S=window.SWRT;if(!S||typeof map==='undefined')return;Object.keys(RTID).forEach(function(id){if(!map.getLayer(id))return;var k=rtKey(id),t='t'+id,ok=!!S.layers[k],on=document.getElementById(RTID[id][0]).checked,u=['swrt://'+k+'/{z}/{x}/{y}'];
+  if(ok&&!map.getSource(t)){map.addSource(t,{type:'raster',tiles:u,tileSize:S.tile,minzoom:S.minzoom,maxzoom:S.maxzoom});map.getSource(t)._rtk=k;
+   map.addLayer({id:t,type:'raster',source:t,minzoom:RTZ,paint:{'raster-opacity':RTID[id][1],'raster-resampling':'nearest','raster-fade-duration':0},layout:{visibility:'none'}},id);}
+  if(map.getSource(t)&&ok&&map.getSource(t)._rtk!==k){map.getSource(t).setTiles(u);map.getSource(t)._rtk=k;}
+  if(map.getLayer(t))map.setLayoutProperty(t,'visibility',on&&ok?'visible':'none');map.setLayerZoomRange(id,0,ok?RTZ:24);});}
+(function(){['lyTree','lyShad','lyCat'].forEach(function(c){var el=document.getElementById(c),f=el&&el.onchange;if(f)el.onchange=function(){f.call(this);rtSync();};});
+ var hr=document.getElementById('hr'),hf=hr&&hr.oninput;if(hf)hr.oninput=function(){hf.call(this);rtSync();};
+ if(!/^https?:$/.test(location.protocol))return;   // file://: local tile images cannot be drawn by WebGL, the 10 m images stay
+ var s=document.createElement('script');s.src='rtiles/index.js';s.onload=function(){if(window.SWRT&&window.SWRT.layers){rtInit();rtSync();}};s.onerror=function(){};document.head.appendChild(s);})();
 // selectable O/D points: stations + building centroids (click sets origin/dest; cached FC)
 let staFC=null,bldPtFC=null;
 function staGeo(){if(!staFC){let f=[];for(let i=0;i<D.stx.length;i++)f.push({type:'Feature',properties:{c:D.stc[i],m:D.sts[i],r:D.srid[i]},geometry:{type:'Point',coordinates:ll(D.stx[i],D.sty[i])}});staFC={type:'FeatureCollection',features:f};}return staFC;}
