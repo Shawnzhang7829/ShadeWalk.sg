@@ -1,0 +1,197 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noai, noimageai">
+<title>ShadeWalk.sg · paper routing</title><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect x='1' y='1' width='22' height='22' rx='5.5' fill='%232e8b46'/><rect x='4.5' y='5' width='15' height='2.1' rx='0.6' fill='%23ffd23f'/><line x1='6.3' y1='6.9' x2='6.3' y2='17.6' stroke='%23ffd23f' stroke-width='1.4' stroke-linecap='round'/><line x1='17.7' y1='6.9' x2='17.7' y2='17.6' stroke='%23ffd23f' stroke-width='1.4' stroke-linecap='round'/><circle cx='12' cy='10.2' r='2.05' fill='%23fff'/><rect x='10.75' y='12.7' width='2.5' height='6.5' rx='1.25' fill='%23fff'/></svg>">
+<link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.24.0/dist/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:#1d1c1a}
+#app{display:flex;height:100vh;width:100vw}
+#panel{width:374px;flex:none;background:#fafaf7;border-right:1px solid #e2e0d7;padding:15px 17px;overflow-y:auto}
+#map{flex:1;position:relative}
+.h{font-size:18px;font-weight:500;display:flex;align-items:center;gap:8px;margin:0 0 13px}
+.sub{font-size:12px;color:#8a8980;margin:0 0 13px;line-height:1.5}
+.row{display:flex;align-items:center;gap:8px;font-size:13px;padding:8px 10px;border:1px solid #e2e0d7;border-radius:8px;background:#fff;margin-bottom:8px}
+.btn{font-size:13px;padding:7px 10px;border:1px solid #cfcdc3;border-radius:8px;background:#fff;cursor:pointer;color:#444}
+.dmSel{flex:1;min-width:0;font-size:12px;padding:6px 4px;border:1px solid #cfcdc3;border-radius:8px;background:#fff;cursor:pointer;color:#444}
+.btn:hover{background:#f0efe9}.btn.on{border:2px solid #444;color:#fff;background:#444;padding:6px 9px}
+.card{border:1px solid #e2e0d7;border-radius:11px;background:#fff;padding:11px 13px;margin-bottom:9px}
+.card.cool{border-left:4px solid #0F9E75}.card.short{border-left:4px solid #E0791E}
+.big{font-size:22px;font-weight:500}.mut{font-size:11px;color:#8a8980}
+.sec{font-size:13px;font-weight:600;color:#33312c;letter-spacing:.01em}
+.lay{display:flex;align-items:center;gap:7px;font-size:13px;padding:5px 0;cursor:pointer}
+.sw2{width:14px;height:14px;border-radius:3px;display:inline-block;border:1px solid #0003}
+hr{border:none;border-top:1px solid #e2e0d7;margin:13px 0}
+#legwrap{position:absolute;left:10px;bottom:10px;z-index:2;display:flex;flex-direction:column-reverse;gap:6px;align-items:flex-start;max-width:46%}#catleg{background:rgba(255,255,255,.94);border:1px solid #e2e0d7;border-radius:8px;padding:7px 9px;font-size:11px;line-height:1.55}.leg{background:rgba(255,255,255,.92);border:1px solid #e2e0d7;border-radius:8px;padding:8px 10px;font-size:12px;z-index:2}
+.sw{display:inline-block;width:20px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+#tip{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#1d1c1a;color:#fff;font-size:12px;padding:6px 13px;border-radius:18px;z-index:3;display:none}
+.fkTabs{display:none;width:100%;align-items:flex-end;margin:-6px 0 10px 0;border-bottom:1px solid #d9d7d0}.fkLbl{font-size:10.5px;color:#6b6a63;margin-right:8px;padding-bottom:5px}.fkTab{background:none;border:none;padding:4px 11px 5px;font-size:11.5px;color:#6b6a63;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;font-family:inherit}.fkTab.on{color:#0F6E56;border-bottom-color:#0F6E56;font-weight:600}</style><link rel="preload" as="script" href="app.b9b801156c.js"></head><body><div id="swLoad" style="position:fixed;inset:0;z-index:99999;background:#eef0ecd9;display:flex;align-items:flex-start;justify-content:center;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<div style="margin-top:22vh;width:320px;max-width:86vw;background:#fff;border-radius:12px;padding:20px 22px 16px;box-shadow:0 10px 30px #0000001a">
+<div style="font-size:15px;font-weight:600;color:#1d1c1a;margin-bottom:10px">ShadeWalk.sg</div>
+<div style="height:6px;border-radius:3px;background:#e4e6e0;overflow:hidden"><div id="swBar" style="height:100%;width:0;background:#2e8b46;transition:width .15s"></div></div>
+<div id="swMsg" style="font-size:12px;color:#6b6b6b;margin-top:9px;line-height:1.5">Loading map data…</div></div></div>
+<div id="swToast" style="display:none;position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:99998;background:#1d1c1ae6;color:#fff;font:12.5px system-ui,-apple-system,'Segoe UI',sans-serif;padding:8px 14px;border-radius:8px;box-shadow:0 4px 14px #0003"></div>
+<script>
+(function(){
+var M={"img":{"treeImg":"tree.58fa3fc1d0.png","shadH":["shad_08.c2ebd5cbf0.png","shad_09.ebfa853dd9.png","shad_10.6da00d98b5.png","shad_11.8c25b824c0.png","shad_12.f09b7b6b52.png","shad_13.3fa999d746.png","shad_14.7db1707061.png","shad_15.72f50f9d38.png","shad_16.1da38db3b4.png","shad_17.0941fb23fd.png","shad_18.24fd1124a9.png"],"catH":["cat_08.9b5ba529d1.png","cat_09.c28156a301.png","cat_10.9a2fc89942.png","cat_11.96907b7ce9.png","cat_12.53dcb7e053.png","cat_13.a088808e58.png","cat_14.a931f4a4e7.png","cat_15.f99a070513.png","cat_16.eda21604b2.png","cat_17.af99ade244.png","cat_18.a9dd2ffa8a.png"]},"defer":{"esh":{"f":"esh.f8e1bb04b1.bin.gz","n":2850089,"ne":426163,"nh":11},"bld":{"f":"bld.bf1cf4df91.json.gz","n":2755788},"hdb":{"f":"hdb.eebbeeaa6d.json.gz","n":950180},"od":{"f":"od.5bfcf6336f.json.gz","n":2399879},"tree3d":{"f":"tree3d.b151d8422c.json.gz","n":3890514},"fh":{"f":"fh.40ad943499.json.gz","n":5701739},"flam:3p0":{"f":"flam_3p0.bccd76816c.json.gz","n":237516},"flam:1p5":{"f":"flam_1p5.e03bb212d9.json.gz","n":238432},"flam:1p0":{"f":"flam_1p0.6185b17464.json.gz","n":238792},"flam:0p7":{"f":"flam_0p7.087de3282d.json.gz","n":239072},"flam:0p5":{"f":"flam_0p5.d3c01151ff.json.gz","n":239292},"flam:0p35":{"f":"flam_0p35.ea04a2f8c6.json.gz","n":239570},"flam:0p25":{"f":"flam_0p25.47d54c1564.json.gz","n":239890},"flam:0p18":{"f":"flam_0p18.10590d685c.json.gz","n":239910},"flam:0p15":{"f":"flam_0p15.848cf62de1.json.gz","n":239844},"flam:0p12":{"f":"flam_0p12.4fcd10a83c.json.gz","n":239803},"flam:0p09":{"f":"flam_0p09.3bbd0288c1.json.gz","n":239831},"flam:0p06":{"f":"flam_0p06.021bf03c7c.json.gz","n":239798},"flam:0p04":{"f":"flam_0p04.c1806d315b.json.gz","n":239534},"flam:0p02":{"f":"flam_0p02.3c147a8638.json.gz","n":239373},"flam:0p01":{"f":"flam_0p01.af85016021.json.gz","n":239339},"flam:0p005":{"f":"flam_0p005.d58d7cac3e.json.gz","n":239264},"flam:0p001":{"f":"flam_0p001.a388ab5f3b.json.gz","n":239294}},"core":[{"f":"core0.1bbe70d1f7.json.gz","n":2275557},{"f":"core1.0bb4b688db.json.gz","n":2105485},{"f":"core2.4876d6f21d.json.gz","n":2229971},{"f":"core3.39c98b782c.json.gz","n":2021322},{"f":"core4.3cbaaf43ce.json.gz","n":2148551},{"f":"core5.8de6f1cfac.json.gz","n":2148457}],"nonfinite":[[["stc",2904],"NaN"]],"flam":["3p0","1p5","1p0","0p7","0p5","0p35","0p25","0p2","0p18","0p15","0p12","0p09","0p06","0p04","0p02","0p01","0p005","0p001"],"fh":{"s":11,"c":11},"parts":{"egeom":4},"coreBytes":12929343,"app":"app.b9b801156c.js","v":"22dbaf3931","lamCore":"0p2"},base=new URL('data/',document.baseURI).href,D={},T0=performance.now(),BG=!/[?&]nobg=1\b/.test(location.search);  // ?nobg=1: no background loading, every part strictly on demand
+window.__SWD=D;window.__SW={M:M,t:{}};
+var HOLD=!window.SW_NOSTART&&!/[?&]start=0(&|$)/.test(location.search);if(HOLD)window.SW_NOSTART=1;   // see __swAppReady
+function $(i){return document.getElementById(i);}
+function fail(t){var m=$('swMsg');if(m){m.textContent=t;m.style.color='#b3261e';}}
+function toast(t){var e=$('swToast');if(!t){e.style.display='none';return;}e.textContent=t;e.style.display='block';}
+if(location.protocol==='file:'){fail('This online build loads its data over the network and must be opened from a web server (https or localhost), not as a local file.');return;}
+if(typeof DecompressionStream==='undefined'||!window.fetch){fail('This browser is too old for the tool (needs Chrome/Edge 80+, Firefox 113+ or Safari 16.4+).');return;}
+// one data file: download (with progress), gunzip if the bytes are still gzip, parse
+async function get(e,kind,onp){
+ var r=await fetch(base+e.f);if(!r.ok)throw new Error(e.f+' (HTTP '+r.status+')');
+ var rd=r.body.getReader(),ps=[];for(;;){var x=await rd.read();if(x.done)break;ps.push(x.value);if(onp)onp(x.value.length);}
+ var bl=new Blob(ps);ps=null;var hd=new Uint8Array(await bl.slice(0,2).arrayBuffer());
+ var st=(hd[0]===0x1f&&hd[1]===0x8b)?bl.stream().pipeThrough(new DecompressionStream('gzip')):bl.stream();
+ var rs=new Response(st);return kind==='bin'?new Uint8Array(await rs.arrayBuffer()):await rs.json();}
+// ---- deferred parts: fetched once, in the background or when a control asks for them
+var ok={},run={},appUp,appReady=new Promise(function(r){appUp=r;});
+function ensure(k){if(run[k])return run[k];var e=M.defer[k];
+ var p=Promise.all([get(e,k==='esh'?'bin':'json'),appReady]).then(function(a){var v=a[0];
+  if(k==='esh'){for(var i=0;i<e.nh;i++)ESH[i]=v.subarray(i*e.ne,(i+1)*e.ne);}
+  else if(k==='fh'){Object.keys(v).forEach(function(q){for(var i=0;i<v[q].length;i++)D.fh[q][i]=v[q][i];});}
+  else if(k.slice(0,5)==='flam:'){D.flam[k.slice(5)]=v;}
+  else D[k]=v;
+  ok[k]=true;});
+ run[k]=p;p.catch(function(){delete run[k];});return p;}
+function lamKey(v){var k=String(v).replace('.','p');if(M.flam.indexOf(k)>=0)return k;var best=null,bd=1e9;M.flam.forEach(function(s){var d=Math.abs(Math.log(parseFloat(s.replace('p','.')))-Math.log(v));if(d<bd){bd=d;best=s;}});return best;}
+// a control whose data has not arrived yet: fetch exactly that data, then run the original handler once
+function guard(id,prop,need,label){var el=$(id);if(!el||typeof el[prop]!=='function')return;var orig=el[prop],pend=false;
+ el[prop]=function(ev){var ks=need.call(el).filter(function(k){return !ok[k];});if(!ks.length)return orig.call(el,ev);
+  if(pend)return;pend=true;toast('Loading '+label+'…');
+  Promise.all(ks.map(ensure)).then(function(){pend=false;toast(0);orig.call(el,ev);},function(er){pend=false;toast('Could not load '+label+' — check the connection and try again');setTimeout(function(){toast(0);},5000);console.error(er);});};}
+function K(){var a=[].slice.call(arguments);return function(){return a;};}
+window.__swAppReady=function(){
+ window.__SW.t.app=Math.round(performance.now()-T0);appUp();ok['flam:'+M.lamCore]=true;
+ guard('hr','oninput',K('esh'),'hourly shade');
+ guard('detTh','oninput',function(){return ['flam:'+lamKey(PLS[+this.value])];},'flow field');
+ guard('cOD','onclick',K('od'),'OD flows');
+ guard('v3d','onclick',function(){return $('ly3DTree')&&$('ly3DTree').checked?['bld','tree3d']:['bld'];},'3D buildings');
+ guard('ly3DTree','onchange',K('bld','tree3d'),'3D trees');
+ guard('bSun','onclick',K('bld','tree3d'),'3D scene');
+ guard('bPov','onclick',K('bld','tree3d'),'3D scene');
+ guard('lyBld','onchange',K('bld'),'buildings');
+ guard('lyHdb','onchange',K('hdb'),'HDB void decks');
+ guard('eInsp','onclick',K('fh'),'hourly flows');
+ var L=$('swLoad');function off(){if(L){L.remove();L=null;}}   // the cover stays until the map style is up (its sources are added on 'load')
+ var ml=new Promise(function(r){try{if(map.loaded())r();else map.once('load',r);}catch(e){r();}});
+ if(HOLD&&typeof swStart==='function'){   // the page's start scene (16:00, trees + shade, a demo route) needs the hourly edge shade: run it once that file is in, under the cover
+  Promise.all([ml,ensure('esh')]).then(function(){setTimeout(function(){delete window.SW_NOSTART;try{swStart();}catch(e){console.error(e);}window.__SW.t.start=Math.round(performance.now()-T0);off();},0);},
+   function(e){console.warn('start scene skipped',e);delete window.SW_NOSTART;ml.then(off);});
+ }else{if(HOLD)delete window.SW_NOSTART;ml.then(off);}
+ setTimeout(off,8000);
+ // background: the rest, one file at a time, most likely first
+ var q=['esh'].concat(M.flam.filter(function(k){return k!==M.lamCore;}).map(function(k){return 'flam:'+k;}),['bld','od','hdb','tree3d','fh']);
+ if(BG)(async function(){for(var i=0;i<q.length;i++){try{await ensure(q[i]);}catch(e){console.warn('background load failed',q[i],e);}}window.__SW.t.all=Math.round(performance.now()-T0);})();
+};
+// ---- core: all files in parallel, then start the page script
+var got=0;function prog(n){got+=n;var f=Math.min(1,got/M.coreBytes);$('swBar').style.width=(f*100).toFixed(1)+'%';$('swMsg').textContent='Loading map data… '+(got/1048576).toFixed(1)+' / '+(M.coreBytes/1048576).toFixed(1)+' MB';}
+var dom=new Promise(function(r){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',r);else r();});
+Promise.all(M.core.map(function(e){return get(e,'json',prog);})).then(function(cs){
+ window.__SW.t.core=Math.round(performance.now()-T0);$('swMsg').textContent='Starting…';
+ var parts={};cs.forEach(function(c){Object.assign(D,c.keys);Object.keys(c.parts).forEach(function(k){parts[k]=Object.assign(parts[k]||{},c.parts[k]);});});
+ Object.keys(parts).forEach(function(k){var a=[];for(var p=0;p<M.parts[k];p++)a.push(parts[k][p]);D[k]=Array.prototype.concat.apply([],a);});
+ M.nonfinite.forEach(function(x){var o=D,p=x[0];for(var i=0;i<p.length-1;i++)o=o[p[i]];o[p[p.length-1]]=Number(x[1]);});
+ D.esh=[];D.fh={};Object.keys(M.fh).forEach(function(k){D.fh[k]=new Array(M.fh[k]).fill('');});
+ D.treeImg=base+M.img.treeImg;D.shadH=M.img.shadH.map(function(f){return base+f;});D.catH=M.img.catH.map(function(f){return base+f;});
+ if(BG)ensure('esh').catch(function(){});
+ return dom;}).then(function(){
+ if(typeof maplibregl==='undefined')throw new Error('map library (cdn.jsdelivr.net) did not load');
+ var sc=document.createElement('script');sc.src=M.app;sc.charset='utf-8';sc.onerror=function(){fail('Could not load the page script. Reload to try again.');};document.body.appendChild(sc);
+}).catch(function(e){console.error(e);fail('Could not load the map data: '+(e&&e.message||e)+'. Check the connection and reload.');});
+window.addEventListener('error',function(e){if($('swLoad')&&e&&e.filename&&e.filename.indexOf(M.app)>=0)fail('The tool failed to start: '+e.message);});
+})();
+</script>
+
+<div id="app">
+<aside id="panel">
+  <div class="h"><svg viewBox="0 0 24 24" width="30" height="30" style="flex:none" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="5.5" fill="#2e8b46"/><rect x="4.5" y="5" width="15" height="2.1" rx="0.6" fill="#ffd23f"/><line x1="6.3" y1="6.9" x2="6.3" y2="17.6" stroke="#ffd23f" stroke-width="1.4" stroke-linecap="round"/><line x1="17.7" y1="6.9" x2="17.7" y2="17.6" stroke="#ffd23f" stroke-width="1.4" stroke-linecap="round"/><circle cx="12" cy="9.7" r="1.62" fill="#fff"/><path d="M11.5 12.5C9.9 14 9.85 16.3 11.5 19.4Q12 20.1 12.5 19.4C14.15 16.3 14.1 14 12.5 12.5Q12 11.95 11.5 12.5Z" fill="#fff"/></svg>ShadeWalk.sg</div>
+
+  <div class="row"><i class="ti ti-current-location" style="color:#0F6E56;font-size:16px"></i><span id="oTxt">Origin: tap on map</span></div>
+  <div class="row"><i class="ti ti-map-pin" style="color:#c0392b;font-size:16px"></i><span id="dTxt">Destination: tap again</span></div>
+  <div style="display:flex;gap:7px;margin-bottom:12px">
+    <button class="btn" id="bDemo"><i class="ti ti-sparkles"></i> Demo</button>
+    <button class="btn" id="bSwap"><i class="ti ti-arrows-up-down"></i> Swap</button>
+    <button class="btn" id="bClear"><i class="ti ti-x"></i> Clear</button></div>
+  <div class="sec" style="margin:7px 0 3px">Demo scenarios</div>
+  <div style="display:flex;align-items:center;gap:5px;margin-bottom:4px">
+    <select id="dmO" class="dmSel" title="Origin type"><option value="" selected disabled>Origin</option><option value="hdb">HDB</option><option value="office">Office</option><option value="transit">Transit</option><option value="dining">Dining</option><option value="store">Store</option></select>
+    <i class="ti ti-arrow-right" style="color:#999;font-size:14px"></i>
+    <select id="dmD" class="dmSel" title="Destination type"><option value="" selected disabled>Destination</option><option value="hdb">HDB</option><option value="office">Office</option><option value="transit">Transit</option><option value="dining">Dining</option><option value="store">Store</option></select>
+    <button class="btn" id="dmNext" title="Another example (5 per combination, each within 1 mile, Shortest and Coolest take different streets)" style="font-size:12px;padding:6px 8px"><i class="ti ti-refresh"></i></button>
+  </div>
+  <div class="sec" style="margin:9px 0 4px">Shade reward (η)</div>
+  <div style="font-size:10.5px;color:#6b6a63;margin-bottom:5px;line-height:1.55">With the default λ=0.2: the shade reward η=λ/(1+λ)=<b>1/6</b> means a detour pays off only if at least this share of the extra distance converts into avoided sun; <b>1 m in the sun = 6.0 m in shade</b>. E.g. adding 100 m to a 1000 m walk pays off only if it avoids at least 17 m of sun.</div>
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:9px;font-size:12px"><input type="range" id="detTh" min="0" max="16" step="1" value="9" style="flex:1"><span id="detThV" style="min-width:104px;text-align:right;color:#0F6E56;font-weight:600">λ=0.2 · η=16.7%</span></div>
+  <div class="sec" style="margin:9px 0 4px">My Demos (saved / import & export)</div>
+  <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px">
+    <button class="btn" id="dmSave" style="font-size:12px;padding:6px 8px"><i class="ti ti-device-floppy"></i> Save current</button>
+    <button class="btn" id="dmMine" style="font-size:12px;padding:6px 8px"><i class="ti ti-star"></i> My saved(<span id="svN">0</span>)</button>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px">
+    <button class="btn" id="dmImport" style="font-size:12px;padding:6px 8px"><i class="ti ti-upload"></i> Import</button>
+    <button class="btn" id="dmExport" style="font-size:12px;padding:6px 8px"><i class="ti ti-download"></i> Export</button>
+    <button class="btn" id="dmClear" style="font-size:12px;padding:6px 8px"><i class="ti ti-trash"></i> Clear</button>
+    <input type="file" id="dmFile" accept=".json,application/json" style="display:none">
+  </div>
+  <div id="results"></div>
+  <hr>
+  <div class="sec" style="margin-bottom:3px">O/D points</div>
+  <label class="lay"><input type="checkbox" id="lyStaPt"><span class="sw2" style="background:#f39c12;border-radius:50%"></span>Stations (MRT / bus)</label>
+  <label class="lay"><input type="checkbox" id="lyBldPt"><span class="sw2" style="background:#6a51a3;border-radius:50%"></span>Building centroids</label>
+  <hr>
+  <div class="sec" style="margin-bottom:4px" title="Shadow/class raster, network shade and coolest routing follow the hour (08–18); flow fields are 14:00">Daily time <b id="hrLbl" style="color:#1d1c1a">14:00</b></div>
+  <input type="range" id="hr" min="0" max="10" step="1" value="6" style="width:100%;margin-bottom:6px">
+  <hr>
+  <div class="sec" style="margin-bottom:5px">Basemap</div>
+  <div style="display:flex;gap:7px;margin-bottom:11px;align-items:center"><select id="bmSel" class="dmSel" title="Choose the basemap: Simple = Esri Light Gray, OSM = OpenFreeMap Positron vector basemap (OSM data)"><option value="gray">Simple</option><option value="osm">OSM</option><option value="onemap" selected>OneMap</option><option value="gsat">Satellite</option><option value="none">None</option></select><button class="btn" id="bmSubz" title="URA Master Plan 2019 subzone boundaries and names; overlays any basemap"><i class="ti ti-map-2"></i> Subzone</button></div>
+  <div class="sec" style="margin-bottom:5px">View</div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"><button class="btn on" id="v2d">2D flat</button><button class="btn" id="v3d">3D aerial</button><button class="btn" id="bPov"><i class="ti ti-walk"></i> Pedestrian view</button></div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:11px"><button class="btn" id="bSun" title="Hourly sun shade (by time slider)">Sun shadow</button><button class="btn" id="aCol" title="Arcade colonnade columns (3D only)">Arcade columns</button><button class="btn" id="bTopo" title="OD feasible-path topology graph (detour cap = the Detour limit in My Demos)">Topology</button></div>
+  <div class="sec" style="margin-bottom:5px">Network view</div>
+  <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:11px"><button class="btn" id="cShade" title="Edge shade fraction σₑ (follows the Daily time slider)">Shade σₑ</button><button class="btn" id="cRho">Edge weight ωₑ</button><button class="btn" id="cFlow">Pedestrian flow</button><button class="btn" id="cOD" title="14:00 station→building OD pairs (Huff-allocated persons)">OD flow</button><button class="btn on" id="cPlain">Plain</button><button class="btn" id="cNone">Hide</button></div>
+  <div id="fkBox" class="fkTabs"><span class="fkLbl">Flow field</span><button class="fkTab on" id="fkCool" title="flow on the coolest routes; follows the detour limit / λ">Coolest</button><button class="fkTab" id="fkShort" title="flow on the shortest routes; independent of the detour limit / λ">Shortest</button></div>
+  <div style="display:flex;gap:7px;margin:0 0 11px"><button class="btn" id="eInsp" title="Click a street segment to see its length, shade σₑ, edge weight ωₑ and pedestrian flow (clicks do not set origin/destination while on)"><i class="ti ti-click"></i> Inspect edge</button></div>
+  <div class="sec" style="margin-bottom:5px">Artificial shading infrastructure</div>
+  <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:11px"><button class="btn on" id="fAll">All</button><button class="btn" id="fOrig">Original</button><button class="btn" id="fHi">By type</button><button class="btn" id="fHiM">Uniform</button></div>
+  <div class="sec" style="margin-bottom:5px">Routes</div>
+  <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:11px"><button class="btn on" id="rBoth">Both</button><button class="btn" id="rCool">Coolest</button><button class="btn" id="rShort">Shortest</button><button class="btn" id="rHide">Hide</button></div>
+  <div class="sec" style="margin-bottom:3px">Shade-facility layers</div>
+  <label class="lay"><input type="checkbox" id="lyBld"><span class="sw2" style="background:#8a8a8a"></span>Buildings<input type="range" id="bldOp" min="0" max="100" step="1" value="45" title="Building opacity" style="margin-left:auto;width:84px;min-width:0"><span id="bldOpV" style="font-size:11px;color:#777;min-width:30px;text-align:right;pointer-events:none">45%</span></label>
+  <label class="lay"><input type="checkbox" id="lyTree"><span class="sw2" style="background:#2e8b3d"></span>Trees (10m res.)</label>
+  <label class="lay"><input type="checkbox" id="ly3DTree"><span class="sw2" style="background:#4a9d3f;border-radius:50%"></span>3D trees</label>
+  <label class="lay"><input type="checkbox" id="lyArc"><span class="sw2" style="background:#d4322c"></span>Arcades</label>
+  <label class="lay"><input type="checkbox" id="lyLkw"><span class="sw2" style="background:#2c7fb8"></span>Covered linkways</label>
+  <label class="lay"><input type="checkbox" id="lyHdb"><span class="sw2" style="background:#5b4a6a"></span>HDB stilt floor</label>
+  <hr>
+  <div class="sec" style="margin-bottom:5px">Shade raster (10m res.)</div>
+  <label class="lay"><input type="checkbox" id="lyShad"><span class="sw2" style="background:#707070"></span>Shadow</label>
+  <label class="lay"><input type="checkbox" id="lyCat"><span class="sw2" style="background:#d4322c"></span>Class</label>
+
+</aside>
+<main id="map"><div id="legwrap"><div class="leg" id="leg"></div><div id="catleg" style="display:none"></div></div><div id="tip"></div>
+ <div id="prof" style="display:none;position:absolute;left:12px;top:12px;width:567px;background:rgba(255,255,255,.96);border:1px solid #d8d6cc;border-radius:10px;padding:7px 10px 10px;box-shadow:0 2px 12px rgba(0,0,0,.12);z-index:5;resize:horizontal;overflow:hidden;min-width:250px;max-width:900px">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1px;cursor:move" title="Drag title to move · drag corner to resize"><b style="font-size:12px">⠿ Path shade over distance</b><span id="profF" style="cursor:pointer;color:#999;font-size:14px;line-height:1;margin-right:8px" title="collapse / expand">▾</span><span id="profX" style="cursor:pointer;color:#999;font-size:15px;line-height:1">×</span></div>
+  <div id="profBody"></div>
+  <span style="position:absolute;right:3px;bottom:1px;color:#aaa;font-size:12px;pointer-events:none">⤡</span></div>
+ <div id="pov" style="display:none;position:absolute;right:12px;bottom:64px;width:460px;background:rgba(255,255,255,.97);border:1px solid #d8d6cc;border-radius:10px;padding:7px 10px 10px;box-shadow:0 2px 12px rgba(0,0,0,.14);z-index:6;overflow:hidden">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;cursor:move"><b style="font-size:12px">🚶 Pedestrian view · Coolest / Shortest</b><span id="povF" style="cursor:pointer;color:#999;font-size:14px;line-height:1;margin-right:8px" title="collapse / expand">▾</span><span id="povX" style="cursor:pointer;color:#999;font-size:15px;line-height:1">×</span></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin:1px 0"><span style="color:#0F6E56;font-weight:600;font-size:10px">Coolest (most shaded)</span><button class="btn" id="povPlayC" style="padding:1px 9px;font-size:12px">▶</button></div>
+  <canvas id="povCvC" width="440" height="156" style="width:440px;height:156px;border-radius:6px;background:#c2d8ea;display:block"></canvas>
+  <div style="display:flex;align-items:center;gap:6px;margin:2px 0"><input type="range" id="povSeekC" min="0" max="1000" value="0" style="flex:1"><span id="povTxtC" style="font-size:10px;color:#555;min-width:60px;text-align:right">0/0m</span></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin:3px 0 1px"><span style="color:#985316;font-weight:600;font-size:10px">Shortest</span><button class="btn" id="povPlayS" style="padding:1px 9px;font-size:12px">▶</button></div>
+  <canvas id="povCvS" width="440" height="156" style="width:440px;height:156px;border-radius:6px;background:#c2d8ea;display:block"></canvas>
+  <div style="display:flex;align-items:center;gap:6px;margin:2px 0"><input type="range" id="povSeekS" min="0" max="1000" value="0" style="flex:1"><span id="povTxtS" style="font-size:10px;color:#555;min-width:60px;text-align:right">0/0m</span></div>
+  <div style="display:flex;align-items:center;gap:6px;margin-top:5px"><button class="btn" id="povBoth" style="padding:4px 10px;font-size:12px">⏯ Sync play</button><span style="font-size:10px;color:#555">Speed (× walk)</span><button class="btn on" id="povSp4" style="padding:2px 7px;font-size:11px">4×</button><button class="btn" id="povSp9" style="padding:2px 7px;font-size:11px">9×</button><button class="btn" id="povSp18" style="padding:2px 7px;font-size:11px">18×</button><button class="btn" id="povSp36" style="padding:2px 7px;font-size:11px">36×</button></div>
+  <div style="font-size:10px;color:#888;margin-top:3px">Or ▶ play each solo · gray buildings, green trees, rust arcades, blue linkways</div>
+ </div>
+ <div id="topo" style="display:none;position:absolute;right:12px;top:12px;width:522px;max-height:calc(100% - 24px);overflow:auto;background:rgba(255,255,255,.97);border:1px solid #d8d6cc;border-radius:10px;padding:7px 10px 10px;box-shadow:0 2px 12px rgba(0,0,0,.14);z-index:7">
+  <div id="topoHdr" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;cursor:move"><b style="font-size:12px">🕸 Topology · OD feasible paths (ρ/ω)</b><span id="topoF" style="cursor:pointer;color:#999;font-size:14px;line-height:1;margin-right:8px" title="collapse / expand">▾</span><span id="topoX" style="cursor:pointer;color:#999;font-size:15px;line-height:1">×</span></div>
+  <div id="topoBody"></div>
+ </div>
+</main></div>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+</body></html>

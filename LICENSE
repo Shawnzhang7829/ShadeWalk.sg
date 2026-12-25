@@ -1,0 +1,23 @@
+ShadeWalk.sg - published site and data
+Copyright (c) 2026 Shuyang (Shawn) Zhang. All rights reserved.
+
+This repository holds the published ShadeWalk.sg web tool and the data files it
+displays (network, shade, pedestrian-flow, building and tree layers, raster frames
+and map tiles). The files are published so that the tool can be viewed in a web
+browser. They have not been released as open data or as open-source software.
+
+Until the author releases them officially under an explicit licence, the following
+are not permitted without prior written permission:
+
+  - automated or bulk downloading, scraping or mirroring of the data files or tiles;
+  - copying, redistributing or republishing the data, in whole or in part;
+  - using the data to train, fine-tune or evaluate machine-learning / AI models;
+  - building derived datasets or services from the data.
+
+Viewing the site in a browser, and citing or linking to it, are welcome.
+
+The tree layers shown online are generalised for display (positions offset, heights
+in classes); they are not the source data. Third-party sources remain under their
+own terms.
+
+Code, methods and data sources: https://github.com/Shawnzhang7829/ShadeWalk
