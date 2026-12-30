@@ -575,6 +575,73 @@ function vwPanel(on){var P=document.getElementById('vwP');if(!P)return;if(on===u
   function(d){d.children[0].onclick=function(){vwSave();};d.children[1].onclick=function(){vwPanel();};});
  map.on('moveend',vwHist);})();
 vwHist();vwBtn();vwDraw();/*1227 saved views end*/
+/*1230 google 3d: Google Photorealistic 3D Tiles as another look of the street view (user 2026-12-30: "do the Google 3D mode of the local page first", "at most 1,000 a month" = the free allowance).
+ The user's own Google Maps Platform key is pasted into the page and kept in this browser only (localStorage); it is never written into a page file. Root requests are counted in this browser, the mode stops at G3.maxM a month.
+ A second three.js (ES modules: three + 3d-tiles-renderer, fetched when the mode is first turned on) draws on a canvas laid over the street-view canvas; its camera is the walker of the street view, so look / walk /
+ click-to-walk / wheel / north arrow work unchanged. One root request per page load at most (a session lasts about 3 hours; no automatic renewal). The Google logo and the data credits are shown in the view.
+ 2026-12-30 (user: "publish the version with Google 3D on the main site"): the mode is in the public build too; every visitor uses a key of their own, none is in the page.*/
+const G3T={btn:'Google 3D',btnT:'Google photorealistic 3D model (needs your own Google Maps Platform key). Click again for the schematic model',set:'Key and usage',keyH:'Paste your Google Maps Platform key (Map Tiles API enabled). The key is kept in this browser only; it is not written into the page and not sent to this website.',how:'How to get a key',ok:'Save and turn on',forget:'Forget the key',close:'Close',use:'This month: {n} / {m} root requests (counted in this browser: 1 for the first time the mode is turned on after the page is opened)',cap:'The limit of {m} this month (the free allowance) is reached; the mode is off until next month',lib:'Loading the 3D tiles program…',load:'Loading Google photorealistic 3D…',nolib:'The 3D tiles program could not be loaded (needs internet)',bad:'Google refused the request: check the key, that the Map Tiles API is enabled, and that the key restrictions allow this page',exp:'Google tiles keep failing: the session may have expired (about 3 hours); reload the page and turn the mode on again (counts 1)',fail:'Could not start:',has:'key saved (not shown)',nokey:'Paste the key first'};
+var G3={on:false,busy:false,tiles:null,mod:null,r:null,scene:null,out:null,cam:null,rc:null,T:null,raf:0,gy:null,cy:null,gt:0,gx:1e9,gz:1e9,pox:null,poy:null,at:0,err:'',root:false,maxM:1000,keyK:'swG3Key',useK:'swG3Use',
+ local:location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname),V:{three:'0.170.0',tiles:'0.5.5',cdn:'https://esm.sh/',draco:'https://www.gstatic.com/draco/versioned/decoders/1.5.7/',logo:'https://www.gstatic.com/images/branding/googlelogo/2x/googlelogo_light_color_92x30dp.png'}};
+function g3Usage(){var d=new Date(),m=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2),u=null;try{u=JSON.parse(localStorage.getItem(G3.useK)||'null');}catch(e){}if(!u||u.m!==m||!(u.n>=0))u={m:m,n:0};return u;}
+function g3Count(){var u=g3Usage();u.n++;try{localStorage.setItem(G3.useK,JSON.stringify(u));}catch(e){}return u.n;}
+function g3Key(){try{return (localStorage.getItem(G3.keyK)||'').trim();}catch(e){return '';}}
+// WGS84: ECEF of the point on the ellipsoid, its east / north / up unit vectors, and the two scale factors of Web-Mercator metres there (east-west a/(N cos lat), north-south a/(M cos lat): they differ by 0.67 % near the equator)
+function g3Frame(lat,lng){var a=6378137,e2=6.69437999014e-3,p=lat*Math.PI/180,l=lng*Math.PI/180,sp=Math.sin(p),cp=Math.cos(p),sl=Math.sin(l),cl=Math.cos(l),w=1-e2*sp*sp,N=a/Math.sqrt(w),M=a*(1-e2)/Math.pow(w,1.5);
+ return {P:[N*cp*cl,N*cp*sl,N*(1-e2)*sp],E:[-sl,cl,0],N:[-sp*cl,-sp*sl,cp],U:[cp*cl,cp*sl,sp],kx:a/(N*cp),kz:a/(M*cp)};}
+// scene coordinates of the street view (x east, y up, z = -north; local Web-Mercator metres around STV.ox / STV.oy) from ECEF: 4 x 4, row-major
+function g3Mat(){var q=ll(STV.ox,STV.oy),f=g3Frame(q[1],q[0]),P=f.P,E=f.E,N=f.N,U=f.U;function d(v){return v[0]*P[0]+v[1]*P[1]+v[2]*P[2];}
+ return [f.kx*E[0],f.kx*E[1],f.kx*E[2],-f.kx*d(E), U[0],U[1],U[2],-d(U), -f.kz*N[0],-f.kz*N[1],-f.kz*N[2],f.kz*d(N), 0,0,0,1];}
+function g3Place(){var T=G3.T,t=G3.tiles;if(!t)return;var q=ll(STV.ox,STV.oy),f=g3Frame(q[1],q[0]),P=f.P,E=f.E,N=f.N,U=f.U,g=t.group;function d(v){return v[0]*P[0]+v[1]*P[1]+v[2]*P[2];}
+ g.quaternion.setFromRotationMatrix(new T.Matrix4().set(E[0],E[1],E[2],0, U[0],U[1],U[2],0, -N[0],-N[1],-N[2],0, 0,0,0,1));g.position.set(-d(E),-d(U),d(N));g.scale.set(1,1,1);G3.out.scale.set(f.kx,1,f.kz);G3.out.updateMatrixWorld(true);G3.pox=STV.ox;G3.poy=STV.oy;}
+function g3Load(){if(G3.mod)return G3.mod;var V=G3.V,B=V.cdn,q='?deps=three@'+V.three;
+ G3.mod=Promise.all([import(B+'three@'+V.three),import(B+'three@'+V.three+'/examples/jsm/loaders/DRACOLoader.js'),import(B+'3d-tiles-renderer@'+V.tiles+q),import(B+'3d-tiles-renderer@'+V.tiles+'/plugins'+q),import(B+'3d-tiles-renderer@'+V.tiles+'/core/plugins'+q)]).then(function(a){
+  var m={THREE:a[0],DRACOLoader:a[1].DRACOLoader,TilesRenderer:a[2].TilesRenderer,P:a[3],Auth:a[4].GoogleCloudAuthPlugin};if(!m.THREE.WebGLRenderer||!m.DRACOLoader||!m.TilesRenderer||!m.Auth||!m.P.GLTFExtensionsPlugin)throw new Error('modules');return m;});return G3.mod;}
+function g3Kill(){var t=G3.tiles;if(t){try{if(G3.out)G3.out.remove(t.group);t.dispose();}catch(e){}}G3.tiles=null;G3.root=false;G3.gy=null;G3.cy=null;G3.pox=null;}
+function g3Make(m,key){var T=G3.T=m.THREE,cv=document.getElementById('stvG3Cv');
+ if(!G3.r){G3.r=new T.WebGLRenderer({canvas:cv,antialias:true});G3.r.setClearColor(0xc2d8ea,1);G3.scene=new T.Scene();G3.scene.add(new T.AmbientLight(0xffffff,Math.PI));G3.out=new T.Group();G3.scene.add(G3.out);
+  G3.cam=new T.PerspectiveCamera(STV.fov,16/9,0.4,40000);G3.rc=new T.Raycaster();G3.rc.firstHitOnly=true;G3.dn=new T.Vector3(0,-1,0);G3.w=G3.h=0;}
+ var t=new m.TilesRenderer();t.registerPlugin(new m.Auth({apiToken:key,autoRefreshToken:false}));if(m.P.TileCompressionPlugin)t.registerPlugin(new m.P.TileCompressionPlugin());
+ t.registerPlugin(new m.P.GLTFExtensionsPlugin({dracoLoader:new m.DRACOLoader().setDecoderPath(G3.V.draco)}));
+ t.addEventListener('load-root-tileset',function(){if(G3.tiles===t&&!G3.root){G3.root=true;G3.err='';g3Count();g3Panel(false);}});
+ t.addEventListener('load-error',function(e){if(G3.tiles!==t)return;if(!G3.root){G3.err=G3T.bad;g3Kill();g3Set(false);g3Panel(true,G3T.bad);}else if(++G3.ne>=12)G3.err=G3T.exp;});t.addEventListener('load-model',function(){if(G3.tiles===t){G3.ne=0;if(G3.err===G3T.exp)G3.err='';}});
+ G3.err='';G3.ne=0;G3.out.add(t.group);t.setCamera(G3.cam);G3.tiles=t;g3Place();}
+// ground under the walker in the Google model: five rays from above (the spot and 2.5 m around it), the median hit - a single roof edge, lamp post or car next to the walker does not lift the eye
+function g3Ground(ts){var T=G3.T,t=G3.tiles,X=STV.x-STV.ox,Z=-(STV.y-STV.oy),hs=[],o=[[0,0],[2.5,0],[-2.5,0],[0,2.5],[0,-2.5]];
+ for(var i=0;i<o.length;i++){G3.rc.set(new T.Vector3(X+o[i][0],4000,Z+o[i][1]),G3.dn);var h=null;try{h=G3.rc.intersectObject(t.group,true);}catch(e){}if(h&&h.length)hs.push(h[0].point.y);}
+ if(hs.length){hs.sort(function(a,b){return a-b;});G3.gy=hs[(hs.length-1)>>1];}G3.gx=X;G3.gz=Z;G3.gt=ts;}
+function g3Attr(){var el=document.getElementById('stvG3At');if(!el)return;var a=[],s='';try{if(G3.tiles)G3.tiles.getAttributions(a);}catch(e){}a.forEach(function(q){if(q&&q.type==='string'&&q.value)s+=(s?' · ':'')+q.value;});
+ var t=G3.err||(G3.root?s:G3T.load);if(el.textContent!==t)el.textContent=t;}
+function g3Loop(ts){G3.raf=0;if(!G3.on||!STV.on||!G3.tiles)return;var cv=document.getElementById('stvG3Cv'),w=cv.clientWidth,h=cv.clientHeight,c=G3.cam;
+ if(w&&h){var pr=Math.min(window.devicePixelRatio||1,2);if(G3.w!==w||G3.h!==h||G3.pr!==pr){G3.w=w;G3.h=h;G3.pr=pr;G3.r.setPixelRatio(pr);G3.r.setSize(w,h,false);c.aspect=w/h;c.updateProjectionMatrix();}
+  if(G3.pox!==STV.ox||G3.poy!==STV.oy)g3Place();var X=STV.x-STV.ox,Z=-(STV.y-STV.oy);if(Math.hypot(X-G3.gx,Z-G3.gz)>0.4||ts-G3.gt>400)g3Ground(ts);
+  var ty=(G3.gy==null?18:G3.gy)+1.6;G3.cy=(G3.cy==null||Math.abs(ty-G3.cy)>25)?ty:G3.cy+(ty-G3.cy)*0.2;if(c.fov!==STV.fov){c.fov=STV.fov;c.updateProjectionMatrix();}
+  var a=STV.th*Math.PI/180,p=STV.ph*Math.PI/180;c.position.set(X,G3.cy,Z);c.lookAt(X+Math.sin(a)*Math.cos(p),G3.cy+Math.sin(p),Z-Math.cos(a)*Math.cos(p));c.updateMatrixWorld();
+  try{G3.tiles.setResolutionFromRenderer(c,G3.r);G3.tiles.update();G3.r.render(G3.scene,c);}catch(e){G3.err=G3T.fail+' '+e;}
+  if(ts-G3.at>1200){G3.at=ts;g3Attr();}}
+ G3.raf=requestAnimationFrame(g3Loop);}
+function g3Set(on){G3.on=!!on;var cv=document.getElementById('stvG3Cv'),a=document.getElementById('stvG3A'),b=document.getElementById('stvG3');if(!cv)return;cv.style.display=G3.on?'block':'none';a.style.display=G3.on?'flex':'none';
+ b.style.background=G3.on?'#1a73e8':'rgba(255,255,255,.82)';b.style.color=G3.on?'#fff':'#333';b.setAttribute('aria-pressed',G3.on?'true':'false');if(G3.on){g3Attr();if(!G3.raf)G3.raf=requestAnimationFrame(g3Loop);}}
+function g3Panel(show,msg){var p=document.getElementById('stvG3P');if(!p)return;var u=g3Usage();document.getElementById('stvG3U').textContent=G3T.use.replace('{n}',u.n).replace('{m}',G3.maxM);
+ document.getElementById('stvG3K').placeholder=g3Key()?G3T.has:'AIza…';var m=document.getElementById('stvG3M');m.textContent=msg||'';m.style.display=msg?'block':'none';p.style.display=show?'block':'none';}
+function g3Toggle(){if(G3.on){g3Set(false);return;}if(G3.busy)return;var key=g3Key();if(!key){g3Panel(true);return;}if(G3.tiles){g3Set(true);return;}
+ if(g3Usage().n>=G3.maxM){g3Panel(true,G3T.cap.replace('{m}',G3.maxM));return;}
+ G3.busy=true;g3Panel(true,G3T.lib);g3Load().then(function(m){G3.busy=false;try{g3Make(m,key);}catch(e){g3Kill();g3Panel(true,G3T.fail+' '+e);return;}g3Panel(false);g3Set(true);},function(e){G3.busy=false;G3.mod=null;g3Panel(true,G3T.nolib);});}
+(function(){var tr=document.getElementById('stvTree'),cv=document.getElementById('stvCv');if(!tr||!cv)return;var bar=tr.parentNode,wr=cv.parentNode,BS=tr.style.cssText;
+ var b=document.createElement('button');b.id='stvG3';b.type='button';b.title=G3T.btnT;b.textContent=G3T.btn;b.style.cssText=BS;b.setAttribute('aria-pressed','false');bar.appendChild(b);
+ var s=document.createElement('button');s.id='stvG3S';s.type='button';s.title=G3T.set;s.textContent='\u22ef';s.style.cssText=BS+';padding:4px 7px';bar.appendChild(s);
+ var c=document.createElement('canvas');c.id='stvG3Cv';c.style.cssText='display:none;position:absolute;left:0;top:0;width:100%;height:100%;border-radius:6px;pointer-events:none';wr.insertBefore(c,cv.nextSibling);
+ var a=document.createElement('div');a.id='stvG3A';a.style.cssText='display:none;position:absolute;right:8px;bottom:6px;max-width:46%;align-items:center;gap:6px;justify-content:flex-end;pointer-events:none;font-size:9.5px;line-height:1.2;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000;text-align:right';
+ a.innerHTML='<span id="stvG3At"></span><img alt="Google" src="'+G3.V.logo+'" style="height:13px;flex:none;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.8))">';wr.appendChild(a);
+ var p=document.createElement('div');p.id='stvG3P';p.style.cssText='display:none;position:absolute;left:8px;top:38px;width:min(330px,calc(100% - 16px));box-sizing:border-box;background:rgba(255,255,255,.97);border:1px solid #c9c7bd;border-radius:8px;padding:8px 10px;font-size:11px;line-height:1.4;color:#333;box-shadow:0 2px 10px rgba(0,0,0,.25);z-index:3';
+ var IB='font-size:11px;padding:3px 9px;border-radius:5px;border:1px solid #bbb;background:#fff;cursor:pointer;color:#333';
+ p.innerHTML='<div>'+G3T.keyH+'</div><input id="stvG3K" type="password" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box;margin-top:5px;padding:4px 6px;font-size:11px;border:1px solid #bbb;border-radius:5px"><div style="margin-top:3px"><a href="https://developers.google.com/maps/documentation/tile/get-api-key" target="_blank" rel="noopener" style="color:#1a73e8">'+G3T.how+'</a></div><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button id="stvG3Ok" type="button" style="'+IB+';background:#1a73e8;color:#fff;border-color:#1a73e8">'+G3T.ok+'</button><button id="stvG3Fg" type="button" style="'+IB+'">'+G3T.forget+'</button><button id="stvG3Cx" type="button" style="'+IB+'">'+G3T.close+'</button></div><div id="stvG3M" style="display:none;margin-top:6px;color:#b3261e"></div><div id="stvG3U" style="margin-top:6px;color:#666"></div>';wr.appendChild(p);
+ ['pointerdown','keydown','keyup','wheel','dblclick'].forEach(function(n){p.addEventListener(n,function(e){e.stopPropagation();});});
+ b.onclick=g3Toggle;s.onclick=function(){g3Panel(document.getElementById('stvG3P').style.display==='none');};document.getElementById('stvG3Cx').onclick=function(){g3Panel(false);};
+ document.getElementById('stvG3Ok').onclick=function(){var k=document.getElementById('stvG3K'),v=(k.value||'').trim();k.value='';if(v){try{localStorage.setItem(G3.keyK,v);}catch(e){}g3Set(false);g3Kill();}if(!g3Key()){g3Panel(true,G3T.nokey);return;}g3Panel(false);if(!G3.on)g3Toggle();};
+ document.getElementById('stvG3Fg').onclick=function(){try{localStorage.removeItem(G3.keyK);}catch(e){}g3Set(false);g3Kill();g3Panel(true);};
+ stvOpen=(function(f){return function(){var r=f.apply(this,arguments);if(G3.on&&!G3.raf)G3.raf=requestAnimationFrame(g3Loop);return r;};})(stvOpen);
+})();/*1230 google 3d end*/
 map.on('mousemove',function(e){if(!MEAS.on)return;map.getCanvas().style.cursor='crosshair';if(MEAS.done||!MEAS.pts.length)return;MEAS.mv=[e.lngLat.lng,e.lngLat.lat];measDraw();});
 map.on('dblclick',function(e){if(!MEAS.on)return;e.preventDefault();var p=MEAS.pts,n=p.length;if(n>1){var a=map.project(p[n-1]),b=map.project(p[n-2]);if(Math.hypot(a.x-b.x,a.y-b.y)<6)p.pop();}
  MEAS.done=true;MEAS.mv=null;measDraw();if(p.length>1)tip(fmtTpl(MEAST.tot,{d:measFmt(measTot(p))}));});
