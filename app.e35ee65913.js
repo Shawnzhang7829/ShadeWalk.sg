@@ -642,6 +642,83 @@ function g3Toggle(){if(G3.on){g3Set(false);return;}if(G3.busy)return;var key=g3K
  document.getElementById('stvG3Fg').onclick=function(){try{localStorage.removeItem(G3.keyK);}catch(e){}g3Set(false);g3Kill();g3Panel(true);};
  stvOpen=(function(f){return function(){var r=f.apply(this,arguments);if(G3.on&&!G3.raf)G3.raf=requestAnimationFrame(g3Loop);return r;};})(stvOpen);
 })();/*1230 google 3d end*/
+/*1230 street view photo: Google Street View photographs as a third look of the street view (user 2026-12-30: "do the street-view photo mode, local page first").
+ Map Tiles API, Street View Tiles, with the same key as the Google 3D mode (kept in the browser by that block; this block needs it and comes right after it).
+ createSession (mapType streetview) -> metadata of the panorama nearest to the walker (by lat / lng, radius 50 m; not billed) -> image tiles z / x / y drawn into one picture on the inside of a sphere.
+ Only the tiles in view are fetched (each tile is a billable event: 100,000 a month are free); they are counted in this browser, the mode stops at SVP.maxM a month.
+ The camera turns with the street view (drag, north arrow, wheel); the photograph is the one nearest to the walker, taken from the carriageway, on its own date - sun and shadows do not follow the time slider.
+ 2026-12-30 evening (user: "publish it"): the mode is in the public build too; every visitor uses a key of their own.*/
+const SVPT={btn:'Street View',btnT:'Google Street View photograph (the one nearest to where you stand; same key as Google 3D). Click again for the schematic model',none:'No Street View photograph within 50 m',load:'Fetching the Street View photograph…',at:'photo {d} · {m} m from your spot',rep:'Report a problem with this image',use:'Street View: {n} / {m} image tiles this month',cap:'Street View: the limit of {m} image tiles this month (inside the free allowance) is reached; the mode is off until next month',fail:'Street View request failed:'};
+var SVP={on:false,ses:null,sesP:null,pano:null,busy:false,r:null,scene:null,cam:null,mesh:null,tex:null,cv2:null,ctx:null,z:0,W:0,H:0,cols:0,rows:0,done:{},pend:0,dirty:false,dt:0,raf:0,lx:1e9,ly:1e9,lt:0,vt:0,tok:0,msg:'',nreq:0,
+ maxM:90000,useK:'swSvUse',TS:512,local:location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname),api:'https://tile.googleapis.com/v1/'};
+function svpUsage(){var d=new Date(),m=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2),u=null;try{u=JSON.parse(localStorage.getItem(SVP.useK)||'null');}catch(e){}if(!u||u.m!==m||!(u.n>=0))u={m:m,n:0};return u;}
+function svpCount(){var u=svpUsage();u.n++;try{localStorage.setItem(SVP.useK,JSON.stringify(u));}catch(e){}return u.n;}
+function svpUrl(path,q){var u=SVP.api+path+'?key='+encodeURIComponent(g3Key());if(SVP.ses)u+='&session='+encodeURIComponent(SVP.ses);for(var k in q)u+='&'+k+'='+encodeURIComponent(q[k]);return u;}
+function svpFail(st,txt){SVP.busy=false;if(st===400||st===401||st===403){svpSet(false);SVP.ses=null;SVP.sesP=null;g3Panel(true,G3T.bad);}else svpMsg(SVPT.fail+' '+txt);}
+function svpMsg(t){SVP.msg=t||'';var e=document.getElementById('stvSvM');if(e){e.textContent=SVP.msg;e.style.display=SVP.msg?'block':'none';}}
+function svpSession(){if(SVP.ses)return Promise.resolve(SVP.ses);if(SVP.sesP)return SVP.sesP;
+ SVP.sesP=fetch(SVP.api+'createSession?key='+encodeURIComponent(g3Key()),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mapType:'streetview',language:'en-US',region:'SG'})}).then(function(r){
+  if(!r.ok){var e=new Error('HTTP '+r.status);e.st=r.status;throw e;}return r.json();}).then(function(j){if(!j||!j.session)throw new Error('no session');SVP.ses=j.session;SVP.sesP=null;return SVP.ses;},function(e){SVP.sesP=null;throw e;});return SVP.sesP;}
+// the panorama nearest to the walker (metadata by position is not billed); a new one is loaded only when its id differs
+function svpLocate(){if(!SVP.on||SVP.busy)return;SVP.busy=true;var tk=SVP.tok,q=ll(STV.x,STV.y);SVP.lx=STV.x;SVP.ly=STV.y;SVP.lt=performance.now();if(!SVP.pano)svpMsg(SVPT.load);
+ svpSession().then(function(){return fetch(svpUrl('streetview/metadata',{lat:q[1].toFixed(7),lng:q[0].toFixed(7),radius:50}));}).then(function(r){if(tk!==SVP.tok)return null;
+  if(r.status===404){SVP.busy=false;svpMsg(SVPT.none);return null;}if(!r.ok){svpFail(r.status,'HTTP '+r.status);return null;}return r.json();}).then(function(m){if(!m||tk!==SVP.tok)return;SVP.busy=false;
+  if(!m.panoId||!(m.imageWidth>0)||!(m.imageHeight>0)){svpMsg(SVPT.none);return;}svpMsg('');if(!SVP.pano||SVP.pano.panoId!==m.panoId)svpPano(m);else svpAttr();}).catch(function(e){if(tk!==SVP.tok)return;svpFail(e&&e.st,String(e&&e.message||e));});}
+// picture of a panorama at zoom z: full size at the deepest zoom (512-pixel tiles), halved for each level above; the last column / row of tiles can be partly empty
+function svpGrid(m,z){var ts=m.tileWidth||SVP.TS,mz=Math.max(0,Math.ceil(Math.log(m.imageWidth/ts)/Math.LN2-1e-9)),zz=Math.min(z,mz),k=Math.pow(2,mz-zz),W=Math.round(m.imageWidth/k),H=Math.round(m.imageHeight/k);
+ return {z:zz,mz:mz,W:W,H:H,ts:ts,cols:Math.ceil(W/ts),rows:Math.ceil(H/ts)};}
+function svpWantZ(){var c=document.getElementById('stvSvCv'),h=(c&&c.clientHeight||400)*Math.min(window.devicePixelRatio||1,2);return h*180/STV.fov>2360?4:3;}
+function svpPano(m){SVP.pano=m;SVP.tok++;SVP.done={};SVP.pend=0;SVP.z=-1;svpZoom(svpWantZ(),true);SVP.mesh.rotation.y=-(m.heading||0)*Math.PI/180;svpAttr();
+ var g0=svpGrid(m,0),tk=SVP.tok;svpTile(0,0,0,function(bmp){if(tk!==SVP.tok)return;   // whole panorama in one tile: a quick blurred first picture, drawn only where no sharper tile is yet
+  SVP.ctx.globalCompositeOperation='destination-over';SVP.ctx.drawImage(bmp,0,0,g0.W,g0.H,0,0,SVP.W,SVP.H);SVP.ctx.globalCompositeOperation='source-over';SVP.dirty=true;});}
+function svpZoom(z,fresh){var g=svpGrid(SVP.pano,z);if(!fresh&&g.z===SVP.z)return;var c=document.createElement('canvas');c.width=g.W;c.height=g.H;var x=c.getContext('2d');
+ if(fresh||!SVP.cv2){x.clearRect(0,0,g.W,g.H);}else x.drawImage(SVP.cv2,0,0,g.W,g.H);
+ SVP.cv2=c;SVP.ctx=x;SVP.z=g.z;SVP.W=g.W;SVP.H=g.H;SVP.cols=g.cols;SVP.rows=g.rows;SVP.ts=g.ts;SVP.done={};if(SVP.tex)SVP.tex.dispose();
+ var T=new THREE.CanvasTexture(c);T.colorSpace=THREE.SRGBColorSpace;T.minFilter=THREE.LinearFilter;T.generateMipmaps=false;SVP.tex=T;SVP.mesh.material.map=T;SVP.mesh.material.needsUpdate=true;SVP.dirty=true;}
+function svpTile(z,x,y,cb){if(svpUsage().n>=SVP.maxM){svpSet(false);g3Panel(true,SVPT.cap.replace('{m}',SVP.maxM));return;}var tk=SVP.tok;svpCount();SVP.nreq++;SVP.pend++;
+ fetch(svpUrl('streetview/tiles/'+z+'/'+x+'/'+y,{panoId:SVP.pano.panoId})).then(function(r){if(!r.ok){var e=new Error('HTTP '+r.status);e.st=r.status;throw e;}return r.blob();}).then(function(b){return createImageBitmap(b);}).then(function(bmp){
+  SVP.pend--;if(tk===SVP.tok)cb(bmp);if(bmp.close)bmp.close();},function(e){SVP.pend--;if(tk!==SVP.tok)return;if(e&&(e.st===400||e.st===401||e.st===403))svpFail(e.st,'');});}
+// tiles of the current zoom that are in view (with a margin), nearest to the centre of the view first; at most 6 on their way at a time
+function svpWant(){var m=SVP.pano;if(!m||SVP.z<0)return;var cv=document.getElementById('stvSvCv'),asp=(cv.clientWidth||16)/(cv.clientHeight||9),vf=STV.fov/2,hf=Math.atan(Math.tan(vf*Math.PI/180)*asp)*180/Math.PI,mg=8,
+  yaw=STV.th-(m.heading||0),top=Math.min(90,STV.ph+vf+mg),bot=Math.max(-90,STV.ph-vf-mg),wide=(top>72||bot<-72)?180:Math.min(180,hf/Math.max(0.25,Math.cos(Math.max(Math.abs(top),Math.abs(bot))*Math.PI/180))+mg),L=[],ts=SVP.ts;
+ for(var r=0;r<SVP.rows;r++){var e1=(0.5-r*ts/SVP.H)*180,e0=(0.5-Math.min(SVP.H,(r+1)*ts)/SVP.H)*180;if(e0>top||e1<bot)continue;
+  for(var c=0;c<SVP.cols;c++){var k=c+','+r;if(SVP.done[k])continue;var a0=(c*ts/SVP.W-0.5)*360,a1=(Math.min(SVP.W,(c+1)*ts)/SVP.W-0.5)*360,ac=(a0+a1)/2,d=((ac-yaw)%360+540)%360-180,hw=(a1-a0)/2;
+   if(Math.abs(d)-hw>wide)continue;L.push([Math.abs(d)+Math.abs((e0+e1)/2-STV.ph),c,r]);}}
+ L.sort(function(a,b){return a[0]-b[0];});var tk=SVP.tok,z=SVP.z;
+ for(var i=0;i<L.length&&SVP.pend<6&&SVP.on;i++){(function(c,r){SVP.done[c+','+r]=1;svpTile(z,c,r,function(bmp){if(tk!==SVP.tok||z!==SVP.z)return;SVP.ctx.clearRect(c*ts,r*ts,ts,ts);SVP.ctx.drawImage(bmp,c*ts,r*ts);SVP.done[c+','+r]=2;SVP.dirty=true;});})(L[i][1],L[i][2]);}}
+function svpAttr(){var m=SVP.pano,a=document.getElementById('stvSvAt'),l=document.getElementById('stvSvRp'),i=document.getElementById('stvSvI');if(!a)return;if(!m){a.textContent='';l.style.display='none';i.textContent='';return;}
+ a.textContent=m.copyright||'';if(m.reportProblemLink&&/^https:\/\//.test(m.reportProblemLink)){l.href=m.reportProblemLink;l.style.display='inline';}else l.style.display='none';
+ var p=stvM(m.lng,m.lat);i.textContent=SVPT.at.replace('{d}',m.date||'-').replace('{m}',Math.round(Math.hypot(p[0]-STV.x,p[1]-STV.y)));}
+function svpInit(){if(SVP.r)return;var cv=document.getElementById('stvSvCv');SVP.r=new THREE.WebGLRenderer({canvas:cv,antialias:true});SVP.r.setClearColor(0x8a8f94,1);SVP.scene=new THREE.Scene();SVP.cam=new THREE.PerspectiveCamera(STV.fov,16/9,0.1,100);
+ var N=96,M=48,P=new Float32Array((N+1)*(M+1)*3),U=new Float32Array((N+1)*(M+1)*2),I=[],n=0;
+ for(var j=0;j<=M;j++)for(var i=0;i<=N;i++){var u=i/N,v=j/M,b=(u-0.5)*2*Math.PI,e=(0.5-v)*Math.PI;P[n*3]=Math.sin(b)*Math.cos(e)*50;P[n*3+1]=Math.sin(e)*50;P[n*3+2]=-Math.cos(b)*Math.cos(e)*50;U[n*2]=u;U[n*2+1]=1-v;n++;}   // image centre = bearing 0 before the mesh is turned to the heading of the panorama
+ for(j=0;j<M;j++)for(i=0;i<N;i++){var a=j*(N+1)+i,b2=a+1,c=a+N+1,d=c+1;I.push(a,c,b2,b2,c,d);}
+ var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.setIndex(I);
+ SVP.mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({side:THREE.DoubleSide,color:0xffffff}));SVP.scene.add(SVP.mesh);SVP.w=SVP.h=0;}
+function svpLoop(ts){SVP.raf=0;if(!SVP.on||!STV.on)return;var cv=document.getElementById('stvSvCv'),w=cv.clientWidth,h=cv.clientHeight,c=SVP.cam;
+ if(w&&h){var pr=Math.min(window.devicePixelRatio||1,2);if(SVP.w!==w||SVP.h!==h||SVP.pr!==pr){SVP.w=w;SVP.h=h;SVP.pr=pr;SVP.r.setPixelRatio(pr);SVP.r.setSize(w,h,false);c.aspect=w/h;c.updateProjectionMatrix();}
+  if(c.fov!==STV.fov){c.fov=STV.fov;c.updateProjectionMatrix();}var a=STV.th*Math.PI/180,p=STV.ph*Math.PI/180;c.position.set(0,0,0);c.lookAt(Math.sin(a)*Math.cos(p),Math.sin(p),-Math.cos(a)*Math.cos(p));
+  if(!SVP.busy&&((ts-SVP.lt>900&&Math.hypot(STV.x-SVP.lx,STV.y-SVP.ly)>7)||(!SVP.pano&&ts-SVP.lt>5000)))svpLocate();
+  if(SVP.pano&&ts-SVP.vt>160){SVP.vt=ts;if(svpWantZ()>SVP.z&&svpGrid(SVP.pano,4).z>SVP.z)svpZoom(4,false);svpWant();}
+  if(SVP.dirty&&ts-SVP.dt>90){SVP.dirty=false;SVP.dt=ts;SVP.tex.needsUpdate=true;}
+  if(SVP.pano&&SVP.tex)SVP.r.render(SVP.scene,c);}
+ SVP.raf=requestAnimationFrame(svpLoop);}
+function svpSet(on){SVP.on=!!on;var cv=document.getElementById('stvSvCv'),a=document.getElementById('stvSvA'),b=document.getElementById('stvSv');if(!cv)return;cv.style.display=SVP.on?'block':'none';a.style.display=SVP.on?'flex':'none';
+ b.style.background=SVP.on?'#e37400':'rgba(255,255,255,.82)';b.style.color=SVP.on?'#fff':'#333';b.setAttribute('aria-pressed',SVP.on?'true':'false');if(!SVP.on){svpMsg('');SVP.tok++;SVP.busy=false;return;}
+ svpInit();if(G3.on)g3Set(false);svpLocate();if(!SVP.raf)SVP.raf=requestAnimationFrame(svpLoop);}
+function svpToggle(){if(SVP.on){svpSet(false);return;}if(!g3Key()){g3Panel(true);return;}if(svpUsage().n>=SVP.maxM){g3Panel(true,SVPT.cap.replace('{m}',SVP.maxM));return;}if(typeof THREE==='undefined')return;g3Panel(false);svpSet(true);}
+(function(){var g=document.getElementById('stvG3'),cv=document.getElementById('stvCv');if(!g||!cv)return;var wr=cv.parentNode;
+ var b=document.createElement('button');b.id='stvSv';b.type='button';b.title=SVPT.btnT;b.textContent=SVPT.btn;b.style.cssText=g.style.cssText;b.style.background='rgba(255,255,255,.82)';b.style.color='#333';b.setAttribute('aria-pressed','false');g.parentNode.insertBefore(b,g.nextSibling);var bar=g.parentNode;bar.style.flexWrap='wrap';bar.style.rowGap='5px';bar.style.maxWidth='calc(100% - 70px)';   // five controls: wrap instead of running under the north arrow
+ var c=document.createElement('canvas');c.id='stvSvCv';c.style.cssText='display:none;position:absolute;left:0;top:0;width:100%;height:100%;border-radius:6px;pointer-events:none';wr.insertBefore(c,cv.nextSibling);
+ var a=document.createElement('div');a.id='stvSvA';a.style.cssText='display:none;position:absolute;right:8px;bottom:6px;max-width:31%;align-items:center;gap:2px 6px;justify-content:flex-end;flex-wrap:wrap;font-size:9.5px;line-height:1.2;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000;text-align:right;pointer-events:none';
+ a.innerHTML='<span id="stvSvI"></span><span id="stvSvAt"></span><a id="stvSvRp" target="_blank" rel="noopener" style="display:none;color:#fff;pointer-events:auto;text-decoration:underline">'+SVPT.rep+'</a><img alt="Google" src="'+G3.V.logo+'" style="height:13px;flex:none;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.8))">';wr.appendChild(a);
+ var m=document.createElement('div');m.id='stvSvM';m.style.cssText='display:none;position:absolute;left:50%;top:44px;transform:translateX(-50%);background:rgba(0,0,0,.62);color:#fff;font-size:11px;padding:4px 10px;border-radius:12px;pointer-events:none;white-space:nowrap';wr.appendChild(m);
+ b.onclick=svpToggle;
+ g3Set=(function(f){return function(on){if(on&&SVP.on)svpSet(false);return f(on);};})(g3Set);
+ g3Panel=(function(f){return function(show,msg){f(show,msg);var u=document.getElementById('stvG3U'),s=svpUsage();if(u)u.textContent+=' · '+SVPT.use.replace('{n}',s.n).replace('{m}',SVP.maxM);};})(g3Panel);
+ document.getElementById('stvG3Fg').addEventListener('click',function(){svpSet(false);SVP.ses=null;SVP.sesP=null;SVP.pano=null;});
+ stvOpen=(function(f){return function(){var r=f.apply(this,arguments);if(SVP.on){SVP.lx=1e9;if(!SVP.raf)SVP.raf=requestAnimationFrame(svpLoop);}return r;};})(stvOpen);
+})();/*1230 street view photo end*/
 map.on('mousemove',function(e){if(!MEAS.on)return;map.getCanvas().style.cursor='crosshair';if(MEAS.done||!MEAS.pts.length)return;MEAS.mv=[e.lngLat.lng,e.lngLat.lat];measDraw();});
 map.on('dblclick',function(e){if(!MEAS.on)return;e.preventDefault();var p=MEAS.pts,n=p.length;if(n>1){var a=map.project(p[n-1]),b=map.project(p[n-2]);if(Math.hypot(a.x-b.x,a.y-b.y)<6)p.pop();}
  MEAS.done=true;MEAS.mv=null;measDraw();if(p.length>1)tip(fmtTpl(MEAST.tot,{d:measFmt(measTot(p))}));});
